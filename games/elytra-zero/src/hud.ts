@@ -64,7 +64,7 @@ export function createFlightHud(root: ParentNode = document): FlightHud {
     const paused = state.phase === 'paused';
     if (touchControls) touchControls.hidden = !playing && !paused;
     if (touchPauseBtn) touchPauseBtn.textContent = paused ? '继续' : '暂停';
-    if (touchModeField) touchModeField.hidden = state.phase !== 'title' && !paused;
+    if (touchModeField) touchModeField.hidden = !paused;
     const skillLabel = ch.skill ? `${ch.skill.name} ×${state.player.skills}` : '无符卡';
     for (const button of skillButtons) button.disabled = !playing || !ch.skill || state.player.skills === 0;
     for (const label of skillLabels) {

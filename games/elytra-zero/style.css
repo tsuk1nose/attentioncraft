@@ -980,7 +980,7 @@ body.flight-page {
   }
 }
 
-@media (any-pointer: coarse) {
+@media (pointer: coarse) {
   .hud-actions .hud-bomb {
     display: none;
   }
@@ -1022,7 +1022,7 @@ body.flight-page {
   }
 }
 
-@media (any-pointer: coarse) and (max-height: 480px) {
+@media (pointer: coarse) and (max-height: 480px) {
   .flight-overlay {
     padding: 8px;
   }
