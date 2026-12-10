@@ -29,7 +29,7 @@ npm run preview     # vite preview --port 4321
 
 ## Elytra Zero weekly leaderboard
 
-The leaderboard shows the weekly top ten, the monthly top three, and the highest score for the current game version. Weekly and monthly rankings use the best run for each exact signature, with ties going to the earlier submission. Weeks start at midnight Monday and months start at midnight on the first day in Taipei (UTC+8). The version record survives weekly and monthly resets. Increment `ELYTRA_GAME_VERSION` in `games/elytra-zero/src/version.ts` for a new game release. The next leaderboard request clears the old game version. D1 keeps only scores that can still appear in the current rankings after a period rolls over. Players can sign with 2–32 user-visible characters, including CJK and emoji.
+The leaderboard shows the weekly top ten, the monthly top three, and the highest score for the current game version. Weekly and monthly rankings use the best run for each exact signature, with ties going to the earlier submission. Weeks start at midnight Monday and months start at midnight on the first day in UTC+8. The version record survives weekly and monthly resets. Increment `ELYTRA_GAME_VERSION` in `games/elytra-zero/src/version.ts` for a new game release. The next leaderboard request clears the old game version. D1 keeps only scores that can still appear in the current rankings after a period rolls over. Players can sign with 2–32 user-visible characters, including CJK and emoji.
 
 Run Wrangler with Node.js 24. On a remote host, `npx wrangler login --device --browser=false` prints an authorization link you can open in your local browser.
 

@@ -29,22 +29,22 @@ interface StoredEntry {
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const TAIPEI_OFFSET_MS = 8 * HOUR_MS;
+const UTC_PLUS_8_OFFSET_MS = 8 * HOUR_MS;
 const GAME_ID = 'elytra-zero';
 const SUBMISSION_ID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 
 function weekKey(now: number): string {
-  const local = new Date(now + TAIPEI_OFFSET_MS);
+  const local = new Date(now + UTC_PLUS_8_OFFSET_MS);
   local.setUTCHours(0, 0, 0, 0);
   const daysSinceMonday = (local.getUTCDay() + 6) % 7;
   return new Date(local.getTime() - daysSinceMonday * DAY_MS).toISOString().slice(0, 10);
 }
 
 function monthStart(now: number): number {
-  const local = new Date(now + TAIPEI_OFFSET_MS);
+  const local = new Date(now + UTC_PLUS_8_OFFSET_MS);
   local.setUTCDate(1);
   local.setUTCHours(0, 0, 0, 0);
-  return local.getTime() - TAIPEI_OFFSET_MS;
+  return local.getTime() - UTC_PLUS_8_OFFSET_MS;
 }
 
 function json(data: unknown, status = 200, headers?: Record<string, string>): Response {
