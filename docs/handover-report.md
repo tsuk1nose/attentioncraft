@@ -61,6 +61,10 @@ The production build and bundled gameplay checks passed. The simulation complete
 
 The production build passed. Twenty deterministic simulation comparisons covered all ordered swaps between the five existing pilots and matched the previous revision. A temporary sixth roster entry passed the generated-tab, random selection, primary fire, missing-skill and swap cleanup checks. The Three.js scene check passed with a stub renderer. The preview server and Chromium remained unavailable in the sandbox.
 
+## Elytra Zero touch controls
+
+The production build and bundled event checks passed. Checks covered analog movement, casting while steering, rejecting drags as double taps, charge display, pause and resume, pointer cancellation, focus loss and mouse controls. Local port binding and Chromium startup were blocked during browser verification.
+
 ## Elytra Zero weekly leaderboard
 
 The production build passed. The Worker handler and migration passed checks for the Taipei week boundary, indexed top-ten ordering, Unicode signatures, repeated names and submission retries using Python's SQLite driver. The leaderboard UI passed bundled DOM checks. Cloudflare deployment remains pending the database UUID in `wrangler.jsonc`.

@@ -6,15 +6,20 @@ export interface NormalizedPointer {
 
 export interface TouchJoystickState {
   active: boolean;
+  originX: number;
+  originY: number;
   x: number;
   y: number;
 }
+
+export type TouchMovementMode = 'joystick' | 'follow';
 
 export interface GameInputOptions {
   canvas: HTMLCanvasElement;
   isGameActive?: () => boolean;
   preventKeys?: readonly string[];
   joystickRadiusPx?: number;
+  getTouchMovementMode?: () => TouchMovementMode;
   onKeyDown?: (event: KeyboardEvent, keyLower: string) => void;
   onKeyUp?: (event: KeyboardEvent, keyLower: string) => void;
   onPointerDown?: (nx: number, ny: number, event: PointerEvent) => void;
@@ -22,12 +27,14 @@ export interface GameInputOptions {
   onPointerUp?: () => void;
   onSecondaryClick?: (event: PointerEvent) => void;
   onDoubleTap?: (event: PointerEvent) => void;
+  onJoystickChange?: (state: Readonly<TouchJoystickState>) => void;
 }
 
 export interface GameInput {
   readonly keys: ReadonlySet<string>;
   readonly pointer: Readonly<NormalizedPointer>;
   readonly joystick: Readonly<TouchJoystickState>;
+  reset(): void;
   dispose(): void;
 }
 
@@ -51,6 +58,8 @@ export function isFormControl(target: EventTarget | null): boolean {
 }
 
 const TOUCH_DEADZONE_PX = 6;
+const TAP_DURATION_MS = 250;
+const TAP_MOVE_PX = 12;
 const DOUBLE_TAP_WINDOW_MS = 280;
 const DOUBLE_TAP_DIST_PX = 44;
 const DRAG_ALONG_FACTOR = 1.35;
@@ -61,20 +70,25 @@ export function createGameInput(opts: GameInputOptions): GameInput {
   const radius = Math.max(TOUCH_DEADZONE_PX + 1, opts.joystickRadiusPx ?? 48);
   const keys = new Set<string>();
   const pointer: NormalizedPointer = { active: false, nx: 0, ny: 0 };
-  const joystick: TouchJoystickState = { active: false, x: 0, y: 0 };
+  const joystick: TouchJoystickState = { active: false, originX: 0, originY: 0, x: 0, y: 0 };
 
+  let activePointerId: number | null = null;
   let activeTouchId: number | null = null;
-  let joyOriginX = 0;
-  let joyOriginY = 0;
+  let canvasLeft = 0;
+  let canvasTop = 0;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let tapStartTime: number | null = null;
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
 
   const resetJoystick = (): void => {
-    activeTouchId = null;
+    if (!joystick.active) return;
     joystick.active = false;
     joystick.x = 0;
     joystick.y = 0;
+    opts.onJoystickChange?.(joystick);
   };
 
   const tryCapturePointer = (pointerId: number): void => {
@@ -95,8 +109,29 @@ export function createGameInput(opts: GameInputOptions): GameInput {
     return true;
   };
 
+  const startPointer = (event: PointerEvent): void => {
+    if (activePointerId !== null || !updatePointerCoords(event)) return;
+    activePointerId = event.pointerId;
+    pointer.active = true;
+    tryCapturePointer(event.pointerId);
+    opts.onPointerDown?.(pointer.nx, pointer.ny, event);
+  };
+
+  const movePointer = (event: PointerEvent): void => {
+    if (event.pointerId === activePointerId && updatePointerCoords(event)) {
+      opts.onPointerMove?.(pointer.nx, pointer.ny, event);
+    }
+  };
+
+  const endPointer = (event: PointerEvent): void => {
+    if (event.pointerId !== activePointerId) return;
+    activePointerId = null;
+    pointer.active = false;
+    opts.onPointerUp?.();
+  };
+
   const handleKeyDown = (event: KeyboardEvent): void => {
-    if (isFormControl(event.target)) return;
+    if (isFormControl(event.target) || (event.key === ' ' && event.target instanceof HTMLButtonElement)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const active = opts.isGameActive ? opts.isGameActive() : true;
@@ -115,10 +150,13 @@ export function createGameInput(opts: GameInputOptions): GameInput {
     opts.onKeyUp?.(event, keyLower);
   };
 
-  const handleBlur = (): void => {
+  const reset = (): void => {
     keys.clear();
+    activePointerId = null;
+    activeTouchId = null;
     pointer.active = false;
     resetJoystick();
+    tapStartTime = null;
     lastTapTime = 0;
   };
 
@@ -127,29 +165,27 @@ export function createGameInput(opts: GameInputOptions): GameInput {
     if (!active) return;
 
     if (event.pointerType === 'touch') {
-      const now = performance.now();
-      if (
-        lastTapTime > 0 &&
-        now - lastTapTime <= DOUBLE_TAP_WINDOW_MS &&
-        Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY) <= DOUBLE_TAP_DIST_PX
-      ) {
+      if (activeTouchId !== null) {
+        tapStartTime = null;
         lastTapTime = 0;
-        opts.onDoubleTap?.(event);
-      } else {
-        lastTapTime = now;
-        lastTapX = event.clientX;
-        lastTapY = event.clientY;
+        return;
       }
-
-      if (activeTouchId === null) {
-        activeTouchId = event.pointerId;
-        joyOriginX = event.clientX;
-        joyOriginY = event.clientY;
-        joystick.active = true;
-        joystick.x = 0;
-        joystick.y = 0;
-        tryCapturePointer(event.pointerId);
+      activeTouchId = event.pointerId;
+      touchStartX = event.clientX;
+      touchStartY = event.clientY;
+      tapStartTime = performance.now();
+      if (opts.getTouchMovementMode?.() === 'follow') {
+        startPointer(event);
+        return;
       }
+      const rect = canvas.getBoundingClientRect();
+      canvasLeft = rect.left;
+      canvasTop = rect.top;
+      joystick.originX = touchStartX - canvasLeft;
+      joystick.originY = touchStartY - canvasTop;
+      joystick.active = true;
+      tryCapturePointer(event.pointerId);
+      opts.onJoystickChange?.(joystick);
       return;
     }
 
@@ -158,27 +194,31 @@ export function createGameInput(opts: GameInputOptions): GameInput {
       return;
     }
 
-    pointer.active = true;
-    tryCapturePointer(event.pointerId);
-    if (updatePointerCoords(event)) {
-      opts.onPointerDown?.(pointer.nx, pointer.ny, event);
-    }
+    startPointer(event);
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
-    const active = opts.isGameActive ? opts.isGameActive() : true;
+    if (opts.isGameActive?.() === false) {
+      if (event.pointerId === activeTouchId) reset();
+      return;
+    }
     if (event.pointerType === 'touch') {
-      if (!active) {
-        resetJoystick();
+      if (event.pointerId !== activeTouchId) return;
+      if (tapStartTime !== null && Math.hypot(event.clientX - touchStartX, event.clientY - touchStartY) > TAP_MOVE_PX) {
+        tapStartTime = null;
+        lastTapTime = 0;
+      }
+      if (!joystick.active) {
+        movePointer(event);
         return;
       }
-      if (event.pointerId !== activeTouchId) return;
-      const dx = event.clientX - joyOriginX;
-      const dy = event.clientY - joyOriginY;
+      const dx = event.clientX - canvasLeft - joystick.originX;
+      const dy = event.clientY - canvasTop - joystick.originY;
       const dist = Math.hypot(dx, dy);
       if (dist <= TOUCH_DEADZONE_PX) {
         joystick.x = 0;
         joystick.y = 0;
+        opts.onJoystickChange?.(joystick);
         return;
       }
       const mag = Math.min(1, (dist - TOUCH_DEADZONE_PX) / (radius - TOUCH_DEADZONE_PX));
@@ -189,28 +229,42 @@ export function createGameInput(opts: GameInputOptions): GameInput {
       const dragLimit = radius * DRAG_ALONG_FACTOR;
       if (dist > dragLimit) {
         const pull = dist - dragLimit;
-        joyOriginX += nx * pull;
-        joyOriginY += ny * pull;
+        joystick.originX += nx * pull;
+        joystick.originY += ny * pull;
       }
+      opts.onJoystickChange?.(joystick);
       return;
     }
 
-    if (!pointer.active || !active) return;
-    if (updatePointerCoords(event)) {
-      opts.onPointerMove?.(pointer.nx, pointer.ny, event);
-    }
+    movePointer(event);
   };
 
   const handlePointerUp = (event: PointerEvent): void => {
+    endPointer(event);
     if (event.pointerType === 'touch') {
-      if (event.pointerId === activeTouchId) {
-        resetJoystick();
+      if (event.pointerId !== activeTouchId) return;
+      const now = performance.now();
+      const isTap = event.type === 'pointerup' &&
+        (opts.isGameActive?.() ?? true) &&
+        tapStartTime !== null && now - tapStartTime <= TAP_DURATION_MS &&
+        Math.hypot(event.clientX - touchStartX, event.clientY - touchStartY) <= TAP_MOVE_PX;
+      activeTouchId = null;
+      tapStartTime = null;
+      resetJoystick();
+      if (!isTap) {
+        lastTapTime = 0;
+      } else if (
+        lastTapTime > 0 && now - lastTapTime <= DOUBLE_TAP_WINDOW_MS &&
+        Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY) <= DOUBLE_TAP_DIST_PX
+      ) {
+        lastTapTime = 0;
+        opts.onDoubleTap?.(event);
+      } else {
+        lastTapTime = now;
+        lastTapX = event.clientX;
+        lastTapY = event.clientY;
       }
-      return;
     }
-    if (!pointer.active) return;
-    pointer.active = false;
-    opts.onPointerUp?.();
   };
 
   const handleContextMenu = (event: MouseEvent): void => {
@@ -219,30 +273,30 @@ export function createGameInput(opts: GameInputOptions): GameInput {
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
-  window.addEventListener('blur', handleBlur);
+  window.addEventListener('blur', reset);
   canvas.addEventListener('pointerdown', handlePointerDown);
   canvas.addEventListener('pointermove', handlePointerMove);
   canvas.addEventListener('pointerup', handlePointerUp);
   canvas.addEventListener('pointercancel', handlePointerUp);
+  canvas.addEventListener('lostpointercapture', handlePointerUp);
   canvas.addEventListener('contextmenu', handleContextMenu);
 
   return {
     keys,
     pointer,
     joystick,
+    reset,
     dispose(): void {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('blur', reset);
       canvas.removeEventListener('pointerdown', handlePointerDown);
       canvas.removeEventListener('pointermove', handlePointerMove);
       canvas.removeEventListener('pointerup', handlePointerUp);
       canvas.removeEventListener('pointercancel', handlePointerUp);
+      canvas.removeEventListener('lostpointercapture', handlePointerUp);
       canvas.removeEventListener('contextmenu', handleContextMenu);
-      keys.clear();
-      pointer.active = false;
-      resetJoystick();
-      lastTapTime = 0;
+      reset();
     },
   };
 }

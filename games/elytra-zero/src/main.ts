@@ -12,6 +12,9 @@ import { createCharacterShowcase } from './showcase';
 import { createElytraSimulation, type ElytraSimulation } from './simulation';
 import type { SimulationInput } from './types';
 
+const JOYSTICK_RADIUS_PX = 48;
+const TOUCH_MODE_STORAGE_KEY = 'elytra_zero_touch_movement';
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
@@ -44,6 +47,7 @@ if (canvas) {
       }
     },
     onOverlay: (title, sub, btnText) => {
+      gameInput.reset();
       hud.showOverlay(title, sub, btnText);
       if (simRef?.state.phase === 'gameover') leaderboard.setScore(simRef.state.score);
     },
@@ -67,9 +71,28 @@ if (canvas) {
     inputState.pointerZ = clamp(ny * 13.8 * vScale - 1.0, Z_TOP, Z_BOT);
   };
 
+  const joystickEl = document.querySelector<HTMLElement>('[data-flight-joystick]');
+  const joystickThumb = document.querySelector<HTMLElement>('[data-flight-joystick-thumb]');
+  const touchModeSelect = document.querySelector<HTMLSelectElement>('[data-flight-touch-mode]');
+  if (touchModeSelect) {
+    try {
+      touchModeSelect.value = localStorage.getItem(TOUCH_MODE_STORAGE_KEY) === 'joystick' ? 'joystick' : 'follow';
+    } catch {
+      // The touch mode still works for this page when storage is unavailable.
+    }
+  }
   const gameInput = createGameInput({
     canvas,
+    joystickRadiusPx: JOYSTICK_RADIUS_PX,
+    getTouchMovementMode: () => touchModeSelect?.value === 'joystick' ? 'joystick' : 'follow',
     isGameActive: () => sim.state.phase === 'playing',
+    onJoystickChange: ({ active, originX, originY, x, y }) => {
+      if (!joystickEl || !joystickThumb) return;
+      joystickEl.hidden = !active;
+      if (!active) return;
+      joystickEl.style.transform = `translate(${originX}px, ${originY}px)`;
+      joystickThumb.style.transform = `translate(${x * JOYSTICK_RADIUS_PX}px, ${y * JOYSTICK_RADIUS_PX}px)`;
+    },
     onKeyDown: (event, keyLower) => {
       if (leaderboard.isOpen()) return;
       unlockAudio();
@@ -102,7 +125,16 @@ if (canvas) {
     },
   });
 
-  const { cabinetEl, startBtn, muteBtn, skillBtn, fullscreenBtn } = hud.elements;
+  touchModeSelect?.addEventListener('change', () => {
+    gameInput.reset();
+    try {
+      localStorage.setItem(TOUCH_MODE_STORAGE_KEY, touchModeSelect.value);
+    } catch {
+      // Keep using the selected mode for this page.
+    }
+  });
+
+  const { cabinetEl, startBtn, muteBtn, skillButtons, touchPauseBtn, fullscreenBtn } = hud.elements;
 
   type FullscreenElement = HTMLElement & {
     webkitRequestFullscreen?: () => Promise<void> | void;
@@ -192,7 +224,7 @@ if (canvas) {
 
   startBtn?.addEventListener('click', () => {
     unlockAudio();
-    if (!fullscreenLocked) {
+    if (!fullscreenLocked && window.matchMedia('(pointer: coarse)').matches) {
       enterFullscreenLock();
     }
     if (sim.state.phase === 'paused') {
@@ -208,9 +240,15 @@ if (canvas) {
     hud.syncMute(toggleMuted());
   });
 
-  skillBtn?.addEventListener('click', () => {
+  const castSkill = (): void => {
     unlockAudio();
     sim.triggerSkill();
+  };
+  for (const button of skillButtons) button.addEventListener('click', castSkill);
+
+  touchPauseBtn?.addEventListener('click', () => {
+    unlockAudio();
+    sim.togglePause();
   });
 
   const showcase = createCharacterShowcase({
@@ -219,11 +257,6 @@ if (canvas) {
 
   hud.sync(sim.state);
   hudDirty = false;
-  hud.showOverlay(
-    'ELYTRA ZERO',
-    '每局随机角色出战 · 拾取不死图腾换人或超频 · 空格 / 双击释放符卡',
-    '开始挑战',
-  );
 
   const stopLoop = startGameLoop((dt) => {
     const keys = gameInput.keys;

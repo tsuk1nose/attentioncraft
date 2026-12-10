@@ -6,7 +6,8 @@ export interface FlightHudElements {
   readonly cabinetEl: HTMLElement | null;
   readonly startBtn: HTMLButtonElement | null;
   readonly muteBtn: HTMLButtonElement | null;
-  readonly skillBtn: HTMLButtonElement | null;
+  readonly skillButtons: NodeListOf<HTMLButtonElement>;
+  readonly touchPauseBtn: HTMLButtonElement | null;
   readonly fullscreenBtn: HTMLButtonElement | null;
 }
 
@@ -28,8 +29,11 @@ export function createFlightHud(root: ParentNode = document): FlightHud {
   const waveEl = root.querySelector<HTMLElement>('[data-flight-wave]');
   const heartsEl = root.querySelector<HTMLElement>('[data-flight-hearts]');
   const charEl = root.querySelector<HTMLElement>('[data-flight-char]');
-  const skillBtn = root.querySelector<HTMLButtonElement>('[data-flight-skill]');
-  const skillLabelEl = root.querySelector<HTMLElement>('[data-flight-skill-label]');
+  const skillButtons = root.querySelectorAll<HTMLButtonElement>('[data-flight-skill]');
+  const skillLabels = root.querySelectorAll<HTMLElement>('[data-flight-skill-label]');
+  const touchControls = root.querySelector<HTMLElement>('[data-flight-touch-controls]');
+  const touchPauseBtn = root.querySelector<HTMLButtonElement>('[data-flight-touch-pause]');
+  const touchModeField = root.querySelector<HTMLElement>('[data-flight-touch-mode-field]');
   const muteBtn = root.querySelector<HTMLButtonElement>('[data-flight-mute]');
   const fullscreenBtn = root.querySelector<HTMLButtonElement>('[data-flight-fullscreen]');
   const bossBarEl = root.querySelector<HTMLElement>('[data-flight-boss-bar]');
@@ -56,8 +60,18 @@ export function createFlightHud(root: ParentNode = document): FlightHud {
         '♡'.repeat(Math.max(0, state.player.maxHp - state.player.hp));
     }
     if (charEl) charEl.textContent = ch.label;
-    if (skillBtn) skillBtn.disabled = !ch.skill;
-    if (skillLabelEl) skillLabelEl.textContent = ch.skill ? `${ch.skill.name} ×${state.player.skills}` : '无符卡';
+    const playing = state.phase === 'playing';
+    const paused = state.phase === 'paused';
+    if (touchControls) touchControls.hidden = !playing && !paused;
+    if (touchPauseBtn) touchPauseBtn.textContent = paused ? '继续' : '暂停';
+    if (touchModeField) touchModeField.hidden = state.phase !== 'title' && !paused;
+    const skillLabel = ch.skill ? `${ch.skill.name} ×${state.player.skills}` : '无符卡';
+    for (const button of skillButtons) button.disabled = !playing || !ch.skill || state.player.skills === 0;
+    for (const label of skillLabels) {
+      label.textContent = ch.skill && label.dataset.flightSkillLabel === 'touch'
+        ? `符卡 ×${state.player.skills}`
+        : skillLabel;
+    }
 
     const boss = state.enemies.find((e) => isBoss(e.type));
     if (bossBarEl && bossFillEl) {
@@ -131,7 +145,8 @@ export function createFlightHud(root: ParentNode = document): FlightHud {
       cabinetEl,
       startBtn,
       muteBtn,
-      skillBtn,
+      skillButtons,
+      touchPauseBtn,
       fullscreenBtn,
     },
     sync,

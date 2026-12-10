@@ -182,16 +182,18 @@ export function createElytraSimulation(events: SimulationEvents): ElytraSimulati
     if (state.phase !== 'playing' && state.phase !== 'paused') return;
     state.phase = state.phase === 'playing' ? 'paused' : 'playing';
     if (state.phase === 'paused') {
-      events.onOverlay('PAUSED', '按 P 或点击继续飞行', '继续');
+      events.onOverlay('PAUSED', '点击「继续」或按 P 恢复飞行', '继续');
     } else {
       events.onHideOverlay();
     }
+    events.onHudDirty();
   }
 
   function resumeGame(): void {
     if (state.phase !== 'paused') return;
     state.phase = 'playing';
     events.onHideOverlay();
+    events.onHudDirty();
   }
 
   function triggerSkill(): void {

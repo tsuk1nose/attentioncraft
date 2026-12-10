@@ -86,19 +86,36 @@
               role="application"
               aria-label="Elytra Zero 3D 俯视角东方风飞行射击画布"
             ></canvas>
+            <div class="flight-joystick" data-flight-joystick aria-hidden="true" hidden>
+              <span class="flight-joystick-thumb" data-flight-joystick-thumb></span>
+            </div>
 
             <div class="flight-overlay" data-flight-overlay>
               <div class="flight-overlay-card">
                 <span class="overline">ATTENTIONCRAFT · GAME 01</span>
                 <h2 data-flight-overlay-title>ELYTRA ZERO</h2>
                 <p data-flight-overlay-sub>
-                  每局随机角色出战 · 拾取不死图腾换人或超频 · 空格 / 双击释放符卡
+                  触屏滑动移动，点「符卡」释放。键盘用 WASD 或方向键移动，空格释放符卡。
                 </p>
+                <label class="flight-touch-mode" data-flight-touch-mode-field>
+                  <span>触屏移动</span>
+                  <select class="hud-btn" data-flight-touch-mode>
+                    <option value="follow">跟手拖动（类似鼠标）</option>
+                    <option value="joystick">虚拟摇杆</option>
+                  </select>
+                </label>
                 <button type="button" class="flight-start-btn" data-flight-start>开始挑战</button>
                 <button type="button" class="hud-btn flight-leaderboard-open" data-leaderboard-open>本周前十</button>
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="flight-touch-controls" data-flight-touch-controls hidden>
+          <button type="button" class="hud-btn" data-flight-touch-pause>暂停</button>
+          <button type="button" class="hud-btn hud-bomb" data-flight-skill>
+            <span data-flight-skill-label="touch">符卡 ×2</span>
+          </button>
         </div>
 
         <dialog class="flight-leaderboard" data-leaderboard aria-labelledby="leaderboard-title">
@@ -135,8 +152,8 @@
         </dialog>
 
         <div class="flight-legend">
-          <span>移动：WASD / 方向键 / 触屏任意处滑动摇杆</span>
-          <span>符卡：空格 / 右键 / 触屏双击</span>
+          <span>移动：WASD / 方向键 / 触屏摇杆或跟手拖动</span>
+          <span>符卡：空格 / 右键 / 触屏双击或点「符卡」</span>
           <span>不死图腾换人 · 金苹果回血 · 下界之星充能</span>
         </div>
       </div>
@@ -202,7 +219,7 @@
             <span class="overline">CONTROLS</span>
             <h3>操作说明</h3>
             <p>
-              桌面端使用 <strong>WASD / 方向键</strong> 或鼠标按住拖拽移动，<strong>空格 / 右键</strong> 释放符卡，<strong>P / Esc</strong> 暂停。移动端在画布任意位置按下滑动即可虚拟摇杆飞行，<strong>快速双击</strong> 释放符卡；点击「开始挑战」将自动锁定全屏。
+              桌面端用 <strong>WASD / 方向键</strong> 或鼠标拖动移动，<strong>空格 / 右键</strong> 释放符卡，<strong>P / Esc</strong> 暂停。触屏首次游玩默认使用<strong>跟手拖动</strong>，飞机会朝手指所在的位置移动，松手停止。可在开始或暂停页切换为<strong>虚拟摇杆</strong>，游戏会记住选择。移动时可以点底部的<strong>符卡</strong>按钮，也可以快速轻点画面两下。
             </p>
           </article>
 
