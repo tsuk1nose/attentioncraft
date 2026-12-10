@@ -89,6 +89,8 @@ body.flight-page {
 }
 
 .flight-shell {
+  --cabinet-h: clamp(520px, calc(100dvh - 76px), 840px);
+  --cabinet-w: max(520px, calc((var(--cabinet-h) - 104px) * 0.8));
   flex: 0 0 auto;
   width: 100%;
   padding: 10px 14px 56px;
@@ -99,12 +101,11 @@ body.flight-page {
 }
 
 .flight-cabinet {
-  --cabinet-h: clamp(520px, calc(100dvh - 76px), 840px);
   display: flex;
   flex-direction: column;
   height: var(--cabinet-h);
   min-height: 0;
-  width: min(100%, max(520px, calc((var(--cabinet-h) - 104px) * 0.8)));
+  width: min(100%, var(--cabinet-w));
   border: 1px solid var(--line);
   background: #14201c;
   box-shadow: 0 24px 60px #060b0966;
@@ -398,43 +399,8 @@ body.flight-page {
   background: #cce4b2;
 }
 
-.flight-leaderboard-open {
-  min-height: 44px;
-  margin-inline-start: 4px;
-}
-
-.flight-leaderboard {
-  width: min(28rem, 92vw);
-  max-height: 86dvh;
-  margin: auto;
-  padding: 16px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  color: #edf0dd;
-  background: #15231e;
-  border: 1px solid #7c957c;
-}
-
-.flight-leaderboard::backdrop {
-  background: #08110edb;
-}
-
-.flight-leaderboard header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.flight-leaderboard h2 {
-  margin: 0;
-  font-size: 19px;
-}
-
-.flight-leaderboard p,
-.flight-leaderboard label,
-.flight-leaderboard [role='status'] {
+.flight-leaderboard-form label,
+.flight-leaderboard-form [role='status'] {
   font-size: 12px;
   line-height: 1.5;
 }
@@ -463,21 +429,107 @@ body.flight-page {
   font-size: 16px;
 }
 
+.flight-leaderboard-form .hud-btn,
 .flight-leaderboard .hud-btn {
   min-height: 44px;
 }
 
-.flight-leaderboard ol {
-  padding-inline-start: 2.25rem;
+.flight-below.flight-leaderboard {
+  gap: 0;
+}
+
+.flight-leaderboard .flight-leaderboard-header {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flight-leaderboard-body {
+  padding: 10px 20px;
   font-size: 13px;
 }
 
-.flight-leaderboard li > div {
+.flight-leaderboard-body p {
+  margin: 6px 0;
+  color: #a6b6a0;
+}
+
+.flight-leaderboard-body > p:empty,
+.flight-leaderboard-preview ul:empty,
+.flight-leaderboard-form [role='status']:empty {
+  display: none;
+}
+
+.flight-leaderboard-preview:not([hidden]) {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: #0f1a17;
+}
+
+.flight-leaderboard-preview canvas:not([hidden]) {
+  display: block;
+  width: 86px;
+  height: 100px;
+}
+
+.flight-leaderboard-preview ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.7;
+}
+
+.flight-leaderboard-preview [data-leaderboard-preview-title] {
+  overflow-wrap: anywhere;
+}
+
+.flight-leaderboard-group + .flight-leaderboard-group {
+  margin-top: 12px;
+}
+
+.flight-leaderboard-group h3 {
+  margin: 0 0 4px;
+  color: #edf0dd;
+  font-size: 12px;
+}
+
+.flight-leaderboard ol {
+  margin: 0;
+  padding-inline-start: 2rem;
+}
+
+.flight-leaderboard ol button {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
   justify-content: space-between;
+  align-items: baseline;
   gap: 10px;
-  padding: 6px 0;
+  padding: 6px 4px;
+  border: 0;
   border-top: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+}
+
+.flight-leaderboard ol li:first-child > button {
+  border-top: 0;
+}
+
+.flight-leaderboard ol button[aria-pressed='true'],
+.flight-leaderboard ol button:hover {
+  background: #23362e;
+}
+
+.flight-leaderboard-empty {
+  list-style: none;
+  color: #a6b6a0;
 }
 
 .flight-leaderboard bdi {
@@ -752,6 +804,35 @@ body.flight-page {
 .guide-card strong {
   font-weight: 400;
   color: #e9ead9;
+}
+
+@media (min-width: 1120px) and (min-aspect-ratio: 1 / 1) {
+  .flight-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--cabinet-w) minmax(0, 1fr);
+    width: min(100%, 1500px);
+    margin-inline: auto;
+    align-items: start;
+    gap: 24px 18px;
+  }
+
+  .flight-cabinet {
+    grid-area: 1 / 2;
+  }
+
+  .flight-intro {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flight-leaderboard {
+    grid-area: 1 / 3;
+  }
+
+  #pilot-roster {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
 /* Locked Fullscreen Mode (Native Fullscreen API + CSS Viewport Lock Fallback) */

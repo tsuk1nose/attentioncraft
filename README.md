@@ -29,7 +29,7 @@ npm run preview     # vite preview --port 4321
 
 ## Elytra Zero weekly leaderboard
 
-The public board shows the top ten runs and rolls over at midnight Monday in Taipei (UTC+8). Players can sign a finished run with 2–32 user-visible characters, including CJK and emoji. The board accepts duplicate names and multiple runs per player. A purely static host still serves the game and its local high score. Use the Cloudflare Worker to enable online submissions.
+The leaderboard shows the weekly top ten, the monthly top three, and the highest score for the current game version. Weekly and monthly rankings use the best run for each exact signature, with ties going to the earlier submission. Weeks start at midnight Monday and months start at midnight on the first day in Taipei (UTC+8). The version record survives weekly and monthly resets. Increment `ELYTRA_GAME_VERSION` in `games/elytra-zero/src/version.ts` for a new game release. The next leaderboard request clears the old game version. D1 keeps only scores that can still appear in the current rankings after a period rolls over. Players can sign with 2–32 user-visible characters, including CJK and emoji.
 
 Run Wrangler with Node.js 24. On a remote host, `npx wrangler login --device --browser=false` prints an authorization link you can open in your local browser.
 
@@ -41,7 +41,7 @@ npx wrangler d1 migrations apply attentioncraftdb --local
 npx wrangler dev
 ```
 
-For production, apply the migration once to the remote database before the first leaderboard deployment. Then deploy from the repo root or let the existing Workers Builds integration deploy it.
+For production, apply pending remote migrations before deploying code that uses them. Then deploy from the repo root or let the existing Workers Builds integration deploy it. Migration `0002_leaderboard_periods.sql` enables game-version resets and `0003_leaderboard_highlights.sql` adds character usage and retention for monthly and version records. Existing rows have no character usage data. Scores already deleted by earlier versions cannot be included in the new rankings.
 
 ```sh
 npx wrangler d1 migrations apply attentioncraftdb --remote

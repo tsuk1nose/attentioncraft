@@ -10,6 +10,7 @@ import type { PilotPreviewRig } from './types';
 export interface CharacterShowcaseOptions {
   root?: ParentNode;
   isPaused: () => boolean;
+  initialPilotId?: string;
 }
 
 export interface CharacterShowcase {
@@ -72,7 +73,7 @@ export function createCharacterShowcase(
   const skillNameEl = root.querySelector<HTMLElement>('[data-showcase-skill-name]');
   const skillDescEl = root.querySelector<HTMLElement>('[data-showcase-skill-desc]');
 
-  let activeId = ROSTER[0].id;
+  let activeId = (opts.initialPilotId && PILOTS_BY_ID.get(opts.initialPilotId)?.id) || ROSTER[0].id;
 
   const updateDossier = (id: string): void => {
     const entry = PILOTS_BY_ID.get(id) ?? ROSTER[0];

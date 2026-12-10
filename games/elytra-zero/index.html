@@ -16,7 +16,7 @@
         <strong class="flight-title">Elytra Zero<span>.</span></strong>
       </div>
       <div class="flight-topbar-right">
-        <a class="flight-jump-link" href="#pilot-roster">角色图鉴与玩法 ↓</a>
+        <a class="flight-jump-link" href="#pilot-roster">角色图鉴 ↓</a>
         <span class="overline flight-topbar-tag">GAME 01 · 3D VOXEL DANMAKU</span>
       </div>
     </header>
@@ -104,8 +104,13 @@
                     <option value="joystick">虚拟摇杆</option>
                   </select>
                 </label>
+                <form class="flight-leaderboard-form" data-leaderboard-form hidden>
+                  <label for="leaderboard-signature">署名（2–32 字符）</label>
+                  <input id="leaderboard-signature" type="text" data-leaderboard-signature required>
+                  <button type="submit" class="hud-btn" data-leaderboard-submit>提交本局成绩</button>
+                  <span data-leaderboard-submit-status role="status"></span>
+                </form>
                 <button type="button" class="flight-start-btn" data-flight-start>开始挑战</button>
-                <button type="button" class="hud-btn flight-leaderboard-open" data-leaderboard-open>本周前十</button>
               </div>
             </div>
           </div>
@@ -117,22 +122,6 @@
             <span data-flight-skill-label="touch">符卡 ×2</span>
           </button>
         </div>
-
-        <dialog class="flight-leaderboard" data-leaderboard aria-labelledby="leaderboard-title">
-          <header>
-            <h2 id="leaderboard-title">本周前十</h2>
-            <form method="dialog"><button type="submit" class="hud-btn" autofocus>关闭</button></form>
-          </header>
-          <p>每周一 00:00（台北时间）换榜</p>
-          <form class="flight-leaderboard-form" data-leaderboard-form hidden>
-            <label for="leaderboard-signature">署名（2–32 字符）</label>
-            <input id="leaderboard-signature" type="text" data-leaderboard-signature required>
-            <button type="submit" class="hud-btn" data-leaderboard-submit>提交本局成绩</button>
-            <span data-leaderboard-submit-status role="status"></span>
-          </form>
-          <p data-leaderboard-status role="status"></p>
-          <ol data-leaderboard-entries aria-label="本周排名"></ol>
-        </dialog>
 
         <dialog class="flight-guide" data-guide aria-labelledby="guide-title">
           <header>
@@ -157,6 +146,64 @@
           <span>不死图腾换人 · 金苹果回血 · 下界之星充能</span>
         </div>
       </div>
+
+      <section class="flight-below showcase-card flight-leaderboard" aria-labelledby="leaderboard-title">
+        <header class="showcase-header flight-leaderboard-header">
+          <div>
+            <h2 id="leaderboard-title">排行榜</h2>
+            <p class="showcase-note">周一和每月 1 日 00:00（台北时间）换榜</p>
+          </div>
+          <button type="button" class="hud-btn" data-leaderboard-refresh>刷新榜单</button>
+        </header>
+        <div class="flight-leaderboard-body">
+          <p data-leaderboard-status role="status"></p>
+          <div class="flight-leaderboard-preview" data-leaderboard-preview hidden>
+            <canvas data-showcase-canvas width="116" height="120" aria-label="最多出战角色的 3D 展示" hidden></canvas>
+            <div>
+              <p data-leaderboard-preview-title dir="auto"></p>
+              <ul data-leaderboard-pilots aria-label="本局角色出战时长占比"></ul>
+            </div>
+          </div>
+          <section class="flight-leaderboard-group" aria-labelledby="leaderboard-version-title">
+            <h3 id="leaderboard-version-title">本版本第一</h3>
+            <ol data-leaderboard-version aria-label="本版本第一"></ol>
+          </section>
+          <section class="flight-leaderboard-group" aria-labelledby="leaderboard-month-title">
+            <h3 id="leaderboard-month-title">本月前三</h3>
+            <ol data-leaderboard-month aria-label="本月排名"></ol>
+          </section>
+          <section class="flight-leaderboard-group" aria-labelledby="leaderboard-week-title">
+            <h3 id="leaderboard-week-title">本周前十</h3>
+            <ol data-leaderboard-entries aria-label="本周排名"></ol>
+          </section>
+        </div>
+      </section>
+
+      <section class="flight-below flight-intro flight-guide-grid" aria-label="玩法介绍">
+        <article class="guide-card">
+          <span class="overline">CONTROLS</span>
+          <h3>操作说明</h3>
+          <p>
+            桌面端用 <strong>WASD / 方向键</strong> 或鼠标拖动移动，<strong>空格 / 右键</strong> 释放符卡，<strong>P / Esc</strong> 暂停。触屏首次游玩默认使用<strong>跟手拖动</strong>，飞机会朝手指所在的位置移动，松手停止。可在开始或暂停页切换为<strong>虚拟摇杆</strong>，游戏会记住选择。移动时可以点底部的<strong>符卡</strong>按钮，也可以快速轻点画面两下。
+          </p>
+        </article>
+
+        <article class="guide-card">
+          <span class="overline">DROPS &amp; SWAP</span>
+          <h3>掉落与换人</h3>
+          <p>
+            击落敌机概率掉落 <strong>不死图腾</strong>（每 1.45s 循环变色，拾取异色换人、拾取同色符卡 +1 并进入 3s 超频）、<strong>金苹果</strong>（回复 1 点生命）与 <strong>下界之星</strong>（额外符卡 +1）。
+          </p>
+        </article>
+
+        <article class="guide-card">
+          <span class="overline">DIMENSIONS &amp; BOSS</span>
+          <h3>五图轮换与 Boss</h3>
+          <p>
+            主世界白天 → 下界 → 主世界夜晚 → 末地 → 破碎的世界 → 主世界白天。每张地图有两波编队和一场 Boss 战。击败 Boss 后穿门，残弹会化为分数和技能充能。第二周目从 W16 开始。
+          </p>
+        </article>
+      </section>
 
       <section class="flight-below" id="pilot-roster" aria-label="角色图鉴与游戏说明">
         <article class="showcase-card">
@@ -213,32 +260,6 @@
             </div>
           </div>
         </article>
-
-        <div class="flight-guide-grid">
-          <article class="guide-card">
-            <span class="overline">CONTROLS</span>
-            <h3>操作说明</h3>
-            <p>
-              桌面端用 <strong>WASD / 方向键</strong> 或鼠标拖动移动，<strong>空格 / 右键</strong> 释放符卡，<strong>P / Esc</strong> 暂停。触屏首次游玩默认使用<strong>跟手拖动</strong>，飞机会朝手指所在的位置移动，松手停止。可在开始或暂停页切换为<strong>虚拟摇杆</strong>，游戏会记住选择。移动时可以点底部的<strong>符卡</strong>按钮，也可以快速轻点画面两下。
-            </p>
-          </article>
-
-          <article class="guide-card">
-            <span class="overline">DROPS &amp; SWAP</span>
-            <h3>掉落与换人</h3>
-            <p>
-              击落敌机概率掉落 <strong>不死图腾</strong>（每 1.45s 循环变色，拾取异色换人、拾取同色符卡 +1 并进入 3s 超频）、<strong>金苹果</strong>（回复 1 点生命）与 <strong>下界之星</strong>（额外符卡 +1）。
-            </p>
-          </article>
-
-          <article class="guide-card">
-            <span class="overline">DIMENSIONS &amp; BOSS</span>
-            <h3>五图轮换与 Boss</h3>
-            <p>
-              主世界白天 → 下界 → 主世界夜晚 → 末地 → 破碎的世界 → 主世界白天。每张地图有两波编队和一场 Boss 战。击败 Boss 后穿门，残弹会化为分数和技能充能。第二周目从 W16 开始。
-            </p>
-          </article>
-        </div>
       </section>
     </main>
 

@@ -1,10 +1,11 @@
+import { ELYTRA_DAVID_ID } from '@shared/leaderboard';
 import { X_LIM, Z_BOT, Z_TOP } from './constants';
 import { castChiyoArrows } from './pilots/chiyo';
 import { applyEnemyDamage, projectileWeapon, spawnParticles } from './weapons';
 import type { Bullet, Enemy, PlayerState, SimulationEvents, SimulationState } from './types';
 
 const ordinaryDamage = 1;
-export const DAVID_ID = 'chenzong';
+export const DAVID_ID = ELYTRA_DAVID_ID;
 
 export const specialDamage = 3.5;
 const promises = ['jay 过来一下', 'dylan 过来一下', '大家努努力', '多加班，现在正是闯的时候'];

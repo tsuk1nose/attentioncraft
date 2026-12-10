@@ -68,3 +68,7 @@ The production build and bundled event checks passed. Checks covered analog move
 ## Elytra Zero weekly leaderboard
 
 The production build passed. The Worker handler and migration passed checks for the Taipei week boundary, indexed top-ten ordering, Unicode signatures, repeated names and submission retries using Python's SQLite driver. The leaderboard UI passed bundled DOM checks. Cloudflare deployment remains pending the database UUID in `wrangler.jsonc`.
+
+## Elytra Zero board layout and resets
+
+The production build passed. The bundled Worker passed SQLite checks for deleting scores on game-version changes and at the Taipei weekly boundary, including protection against stale submissions. The local D1 emulator was blocked from listening in the sandbox. Production needs migration `0002_leaderboard_periods.sql` before deployment.

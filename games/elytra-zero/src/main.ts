@@ -49,7 +49,9 @@ if (canvas) {
     onOverlay: (title, sub, btnText) => {
       gameInput.reset();
       hud.showOverlay(title, sub, btnText);
-      if (simRef?.state.phase === 'gameover') leaderboard.setScore(simRef.state.score);
+      if (simRef?.state.phase === 'gameover') {
+        leaderboard.setScore(simRef.state.score, simRef.getPilotUsage());
+      }
     },
     onHideOverlay: () => hud.hideOverlay(),
   });
@@ -94,7 +96,6 @@ if (canvas) {
       joystickThumb.style.transform = `translate(${x * JOYSTICK_RADIUS_PX}px, ${y * JOYSTICK_RADIUS_PX}px)`;
     },
     onKeyDown: (event, keyLower) => {
-      if (leaderboard.isOpen()) return;
       unlockAudio();
       if (event.repeat) return;
       if (event.key === ' ' && sim.state.phase === 'playing') {
@@ -284,6 +285,7 @@ if (canvas) {
     }
     renderer.render(sim.state);
     showcase.update(dt);
+    if (!fullscreenLocked) leaderboard.update(dt);
   });
 
   window.addEventListener(
@@ -296,6 +298,7 @@ if (canvas) {
       stopResize();
       gameInput.dispose();
       showcase.dispose();
+      leaderboard.dispose();
       renderer.dispose();
       stage.dispose();
     },

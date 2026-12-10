@@ -1,3 +1,4 @@
+import type { PilotUsage } from '@shared/leaderboard';
 import { activeWind, windSpeed } from './dragonBattle';
 import { collectEnvelope, createParadeState, DAVID_ID, expireParadeProjectile, updateParadeProjectile } from './parade';
 import {
@@ -16,7 +17,7 @@ import {
 } from './constants';
 import { reflectProjectiles, updateBattleHazards, updateHostileProjectiles } from './battle';
 import { spawnFormation, updateEnemiesAndCollisions } from './enemies';
-import { getPilot, getTotemPilotIndex, pickRandomPilotIndex } from './roster';
+import { getPilot, getTotemPilotIndex, pickRandomPilotIndex, ROSTER } from './roster';
 import type { Enemy, RosterEntry, SimulationEvents, SimulationInput, SimulationState } from './types';
 import {
   applyEnemyDamage,
@@ -28,6 +29,7 @@ import {
 export interface ElytraSimulation {
   readonly state: SimulationState;
   resetGame(): void;
+  getPilotUsage(): PilotUsage[];
   togglePause(): void;
   resumeGame(): void;
   triggerSkill(): void;
@@ -50,6 +52,7 @@ function isPurpleDragon(enemy: Enemy): boolean {
 }
 
 export function createElytraSimulation(events: SimulationEvents): ElytraSimulation {
+  const pilotSeconds = new Float64Array(ROSTER.length);
   const state: SimulationState = {
     phase: 'title',
     score: 0,
@@ -128,6 +131,7 @@ export function createElytraSimulation(events: SimulationEvents): ElytraSimulati
   }
 
   function resetGame(): void {
+    pilotSeconds.fill(0);
     state.score = 0;
     state.wave = 1;
     state.dragonEncounters = 0;
@@ -620,6 +624,8 @@ export function createElytraSimulation(events: SimulationEvents): ElytraSimulati
       return;
     }
 
+    pilotSeconds[state.player.charIdx] += dt;
+
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.6);
     if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
     if (state.player.overdrive > 0) {
@@ -760,9 +766,20 @@ export function createElytraSimulation(events: SimulationEvents): ElytraSimulati
 
   initScenery();
 
+  function getPilotUsage(): PilotUsage[] {
+    const total = pilotSeconds.reduce((sum, seconds) => sum + seconds, 0);
+    if (total <= 0) return [];
+    return ROSTER.map((pilot, index) => ({ pilotId: pilot.id, seconds: pilotSeconds[index] }))
+      .filter(({ seconds }) => seconds > 0)
+      .sort((a, b) => b.seconds - a.seconds)
+      .slice(0, 3)
+      .map(({ pilotId, seconds }) => ({ pilotId, basisPoints: Math.floor(seconds / total * 10000) }));
+  }
+
   return {
     state,
     resetGame,
+    getPilotUsage,
     togglePause,
     resumeGame,
     triggerSkill,
