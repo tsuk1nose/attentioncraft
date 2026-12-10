@@ -354,6 +354,97 @@ body.flight-page {
   background: #cce4b2;
 }
 
+.flight-leaderboard-open {
+  min-height: 44px;
+  margin-inline-start: 4px;
+}
+
+.flight-leaderboard {
+  width: min(28rem, 92vw);
+  max-height: 86dvh;
+  margin: auto;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  color: #edf0dd;
+  background: #15231e;
+  border: 1px solid #7c957c;
+}
+
+.flight-leaderboard::backdrop {
+  background: #08110edb;
+}
+
+.flight-leaderboard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flight-leaderboard h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.flight-leaderboard p,
+.flight-leaderboard label,
+.flight-leaderboard [role='status'] {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.flight-leaderboard-form:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-block: 14px;
+}
+
+.flight-leaderboard-form label,
+.flight-leaderboard-form [role='status'] {
+  flex-basis: 100%;
+}
+
+.flight-leaderboard-form input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: #101a17;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.flight-leaderboard .hud-btn {
+  min-height: 44px;
+}
+
+.flight-leaderboard ol {
+  padding-inline-start: 2.25rem;
+  font-size: 13px;
+}
+
+.flight-leaderboard li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.flight-leaderboard bdi {
+  overflow-wrap: anywhere;
+}
+
+.flight-leaderboard li span {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .flight-legend {
   flex: 0 0 auto;
   display: flex;

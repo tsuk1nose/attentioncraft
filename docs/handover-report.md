@@ -60,3 +60,7 @@ The production build and bundled gameplay checks passed. The simulation complete
 ## Elytra Zero pilot registry
 
 The production build passed. Twenty deterministic simulation comparisons covered all ordered swaps between the five existing pilots and matched the previous revision. A temporary sixth roster entry passed the generated-tab, random selection, primary fire, missing-skill and swap cleanup checks. The Three.js scene check passed with a stub renderer. The preview server and Chromium remained unavailable in the sandbox.
+
+## Elytra Zero weekly leaderboard
+
+The production build passed. The Worker handler and migration passed checks for the Taipei week boundary, indexed top-ten ordering, Unicode signatures, repeated names and submission retries using Python's SQLite driver. The leaderboard UI passed bundled DOM checks. Cloudflare deployment remains pending the database UUID in `wrangler.jsonc`.

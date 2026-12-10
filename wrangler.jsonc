@@ -1,0 +1,19 @@
+{
+  "name": "attentioncraft",
+  "workers_dev": false,
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "LEADERBOARD_DB",
+      "database_name": "attentioncraftdb",
+      "database_id": "7165e5d6-37ac-4cba-b48f-e20ddbde911e",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

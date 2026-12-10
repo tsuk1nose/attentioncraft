@@ -95,10 +95,27 @@
                   每局随机角色出战 · 拾取不死图腾换人或超频 · 空格 / 双击释放符卡
                 </p>
                 <button type="button" class="flight-start-btn" data-flight-start>开始挑战</button>
+                <button type="button" class="hud-btn flight-leaderboard-open" data-leaderboard-open>本周前十</button>
               </div>
             </div>
           </div>
         </div>
+
+        <dialog class="flight-leaderboard" data-leaderboard aria-labelledby="leaderboard-title">
+          <header>
+            <h2 id="leaderboard-title">本周前十</h2>
+            <form method="dialog"><button type="submit" class="hud-btn" autofocus>关闭</button></form>
+          </header>
+          <p>每周一 00:00（台北时间）换榜</p>
+          <form class="flight-leaderboard-form" data-leaderboard-form hidden>
+            <label for="leaderboard-signature">署名（2–32 字符）</label>
+            <input id="leaderboard-signature" type="text" data-leaderboard-signature required>
+            <button type="submit" class="hud-btn" data-leaderboard-submit>提交本局成绩</button>
+            <span data-leaderboard-submit-status role="status"></span>
+          </form>
+          <p data-leaderboard-status role="status"></p>
+          <ol data-leaderboard-entries aria-label="本周排名"></ol>
+        </dialog>
 
         <dialog class="flight-guide" data-guide aria-labelledby="guide-title">
           <header>

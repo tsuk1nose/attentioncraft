@@ -8,7 +8,7 @@ A modular collection of Minecraft-style 3D voxel mini-games featuring AI compani
 
 ## Local Development
 
-Requires Node.js 20+.
+Use Node.js 24, as specified in `.nvmrc`.
 
 ```sh
 npm install
@@ -26,6 +26,30 @@ npm run preview     # vite preview --port 4321
 ```
 
 `npm run build` outputs a static MPA bundle into `dist/`, ready for Cloudflare Pages, GitHub Pages, or any static host. The root Arcade Hub (`dist/index.html`) remains pure HTML/CSS with zero Three.js or game JS chunks.
+
+## Elytra Zero weekly leaderboard
+
+The public board shows the top ten runs and rolls over at midnight Monday in Taipei (UTC+8). Players can sign a finished run with 2–32 user-visible characters, including CJK and emoji. The board accepts duplicate names and multiple runs per player. A purely static host still serves the game and its local high score. Use the Cloudflare Worker to enable online submissions.
+
+Run Wrangler with Node.js 24. On a remote host, `npx wrangler login --device --browser=false` prints an authorization link you can open in your local browser.
+
+Set `database_id` in `wrangler.jsonc` to the UUID of the existing D1 database named `attentioncraftdb`. The Worker is named `attentioncraft` and serves the Vite build from `dist/`. These commands run the game and API with a local D1 database.
+
+```sh
+npm run build
+npx wrangler d1 migrations apply attentioncraftdb --local
+npx wrangler dev
+```
+
+For production, apply the migration once to the remote database before the first leaderboard deployment. Then deploy from the repo root or let the existing Workers Builds integration deploy it.
+
+```sh
+npx wrangler d1 migrations apply attentioncraftdb --remote
+npm run build
+npx wrangler deploy
+```
+
+On Workers Builds, use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
 ## Structure
 

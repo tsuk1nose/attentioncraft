@@ -5,6 +5,7 @@ import { createVoxelStage } from '@shared/engine/stage';
 import { X_LIM, Z_BOT, Z_TOP } from './constants';
 import { mountFlightGuide } from './guide';
 import { createFlightHud } from './hud';
+import { mountFlightLeaderboard } from './leaderboard';
 import { createElytraRenderer } from './renderer';
 import { playSfx } from './sfx';
 import { createCharacterShowcase } from './showcase';
@@ -20,6 +21,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('[data-flight-canvas]')
 if (canvas) {
   const stage = createVoxelStage(canvas);
   const hud = createFlightHud();
+  const leaderboard = mountFlightLeaderboard();
   const renderer = createElytraRenderer(stage);
 
   const stopResize = stage.onResize((width, height) => {
@@ -41,7 +43,10 @@ if (canvas) {
         hudDirty = true;
       }
     },
-    onOverlay: (title, sub, btnText) => hud.showOverlay(title, sub, btnText),
+    onOverlay: (title, sub, btnText) => {
+      hud.showOverlay(title, sub, btnText);
+      if (simRef?.state.phase === 'gameover') leaderboard.setScore(simRef.state.score);
+    },
     onHideOverlay: () => hud.hideOverlay(),
   });
   simRef = sim;
@@ -66,6 +71,7 @@ if (canvas) {
     canvas,
     isGameActive: () => sim.state.phase === 'playing',
     onKeyDown: (event, keyLower) => {
+      if (leaderboard.isOpen()) return;
       unlockAudio();
       if (event.repeat) return;
       if (event.key === ' ' && sim.state.phase === 'playing') {
@@ -192,6 +198,7 @@ if (canvas) {
     if (sim.state.phase === 'paused') {
       sim.resumeGame();
     } else {
+      leaderboard.setScore(null);
       sim.resetGame();
     }
   });

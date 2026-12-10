@@ -15,5 +15,5 @@
       "@shared/*": ["shared/*"]
     }
   },
-  "include": ["shared/**/*.ts", "games/**/*.ts", "vite.config.ts"]
+  "include": ["shared/**/*.ts", "games/**/*.ts", "worker/**/*.ts", "vite.config.ts"]
 }
