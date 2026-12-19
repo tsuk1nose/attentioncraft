@@ -33,7 +33,7 @@ export function landingOffset(x: number, after: number) {
   const tiles = Math.floor((Math.max(0, Math.floor(after)) * (laneWidth * 2)) / 12);
   return Math.sign(x) * Math.max(0, laneWidth - tiles / 2);
 }
-type Kind = 'boundary' | 'cliff' | 'portal' | 'rock' | 'spire' | 'hole' | 'jump' | 'repair';
+type Kind = 'boundary' | 'cliff' | 'portal' | 'rock' | 'spire' | 'hole' | 'jump';
 export interface Gate {
   s: number;
   x: number;
@@ -44,7 +44,7 @@ export interface Gate {
 
 const hit = { freq: 180, endFreq: 35, duration: 0.28, type: 'sawtooth' as const };
 const bounce = { freq: 180, endFreq: 980, duration: 0.35 };
-const heal = { freq: 600, endFreq: 1300, duration: 0.2 };
+const portalTone = { freq: 600, endFreq: 1300, duration: 0.2 };
 const land = { freq: 110, endFreq: 45, duration: 0.16 };
 
 export class Run {
@@ -55,8 +55,7 @@ export class Run {
   vx = 0;
   speed = 12;
   peak = 12;
-  hearts = 3;
-  shield = 0;
+  private collided = false;
   jump = 0;
   lift = 0;
   realm = 0;
@@ -89,7 +88,7 @@ export class Run {
   lost = '';
   crash = 0;
   get falling() {
-    return !!this.lost && this.hearts > 0;
+    return !!this.lost && !this.collided;
   }
   private takeoff = 0;
   private span = 0;
@@ -120,7 +119,6 @@ export class Run {
       if (n % 9 === 6) kind = 'cliff';
       else if (n === 3 || (n > 5 && roll < 0.17)) kind = 'jump';
       else if (n === 2 || (n > 4 && roll < 0.37)) kind = 'hole';
-      else if (n % 9 === 7) kind = 'repair';
       let length = 2;
       if (kind === 'cliff') {
         length = Math.ceil(speed * 1.65);
@@ -157,10 +155,9 @@ export class Run {
         (bend * this.speed ** 2) / 80) *
       dt;
     this.x += this.vx * dt;
-    this.speed = Math.min(speedAt(this.s), this.speed + dt * 7);
+    this.speed = speedAt(this.s);
     this.peak = Math.max(this.speed, this.peak);
     this.s += this.speed * dt;
-    this.shield = Math.max(0, this.shield - dt);
     this.extend();
     if (this.span) {
       this.jump = Math.min(1, (this.s - this.takeoff) / this.span);
@@ -206,7 +203,7 @@ export class Run {
         this.realm = this.destination;
         this.enteredAt = this.s;
         g.done = true;
-        if (g.kind === 'portal') playTone(heal);
+        if (g.kind === 'portal') playTone(portalTone);
       } else if (g.kind === 'jump') {
         if (d < 1 && dx <= laneWidth / 2) {
           this.takeoff = this.s;
@@ -217,16 +214,10 @@ export class Run {
       } else if (g.kind === 'hole') {
         if (dx < 2) this.lost = '坠入冰隙';
       } else if (dx < 1.95) {
-        g.done = true;
-        if (g.kind === 'repair') {
-          this.hearts = Math.min(3, this.hearts + 1);
-          playTone(heal);
-        } else if (!this.shield) {
-          this.shield = 1.2;
-          this.speed *= 0.72;
-          if (--this.hearts === 0) this.lost = '船体破损';
-          playTone(hit);
-        }
+        this.collided = true;
+        this.lost = g.kind === 'spire' ? '撞上冰柱' : '撞上岩石';
+        playTone(hit);
+        return;
       }
     }
   }

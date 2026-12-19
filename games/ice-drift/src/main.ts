@@ -14,7 +14,6 @@ const menu = get('menu'),
   hud = get('hud'),
   panel = get<HTMLDialogElement>('panel');
 const pause = get('pause'),
-  hearts = get('hearts'),
   distance = get('distance'),
   speed = get('speed'),
   hint = get('hint'),
@@ -215,7 +214,7 @@ function reset() {
   ++requestId;
   panel.close();
   menu.hidden = mode !== 'menu';
-  hearts.hidden = hud.hidden = pause.hidden = !menu.hidden;
+  hud.hidden = pause.hidden = !menu.hidden;
   run = mode === 'menu' ? new Run(0) : new Run();
 }
 function start() {
@@ -297,7 +296,6 @@ function frame(now: number) {
     if (now > tick || run.lost) {
       tick = now + 75;
       distance.textContent = Math.floor(run.s) + ' m';
-      hearts.textContent = '♥'.repeat(run.hearts) + '♡'.repeat(3 - run.hearts);
       speed.textContent = Math.round(run.speed * 3.6) + ' km/h';
       if (showRouteHints) updateRouteHints();
     }

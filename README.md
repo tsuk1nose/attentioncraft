@@ -5,7 +5,7 @@ A modular collection of Minecraft-style 3D voxel mini-games featuring AI compani
 ## Games
 
 - **Elytra Zero** (`/games/elytra-zero/`): Top-down 3D voxel Touhou-style danmaku shooter. Swap between 5 characters (`Chiyo`, `Nyaruko`, `Gemini`, `ChatGPT`, `DeepSeek`) via color-cycling Totems of Undying, cast unique Spell Cards, and battle across 4 looping dimensions (Overworld → Nether → Sky Islands → The End) against Ender Dreadnought and Claude.
-- **Ice Drift** (`/games/ice-drift/`) is an endless third-person ice race. Steer with left-button mouse drags, touch drags, A/D or arrow keys. Avoid amber gaps, aim for the four-block-wide green launchers and marked cliff landings, and collect red repair crosses. Space or Escape pauses a run.
+- **Ice Drift** (`/games/ice-drift/`) is an endless third-person ice race. Steer with left-button mouse drags, touch drags, A/D or arrow keys. One collision with a rock or ice spire ends the run. Avoid amber gaps and aim for the four-block-wide green launchers and marked cliff landings. Space or Escape pauses a run.
 
 ## Ice Drift records
 

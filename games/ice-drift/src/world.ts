@@ -417,7 +417,6 @@ export function createWorld(canvas: HTMLCanvasElement) {
       clamp(-r.vx * 0.012, 0.2) + crash * 1.5,
       'YXZ',
     );
-    boat.visible = r.shield < 0.2 || reduced.matches || Math.floor(time * 12) % 3 !== 0;
     shadow.visible = !r.jump && !r.cliff && !r.falling;
     shadow.position.set(x + r.x, y + 0.035, -s);
     shadow.rotation.x = -Math.PI / 2 + slope;
@@ -454,10 +453,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
             0xff99ff,
           );
       }
-      if (g.kind === 'repair' && !g.done) {
-        box(u, b, -a, 1.3, 0.46, 0.6, 0xff2451);
-        box(u, b, -a, 0.46, 1.36, 0.61, 0xff2451);
-      } else if (g.kind === 'jump' && g.done && s - a < 3) {
+      if (g.kind === 'jump' && g.done && s - a < 3) {
         box(u, r.elevation(a) + r.lift - 0.12, -a, laneWidth, 0.5, 1, 0x87ed49);
       }
     }

@@ -203,8 +203,8 @@ i {
   font: 1000 italic clamp(27px, 5vh, 54px) Arial;
   letter-spacing: -1px;
 }
-[data-speed],
-[data-hearts] {
+[data-speed] {
+  right: 4%;
   position: fixed;
   bottom: 5%;
   font-size: clamp(20px, 4vw, 32px);
@@ -213,14 +213,6 @@ i {
   background: #07274dc9;
   border-radius: 12px;
   padding: 4px 13px;
-}
-[data-speed] {
-  right: 4%;
-}
-[data-hearts] {
-  left: 4%;
-  color: #ff5360;
-  letter-spacing: 3px;
 }
 [data-hint] {
   margin-top: 10px;
