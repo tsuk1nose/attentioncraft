@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ice Drift · 冰舟疾驰</title>
+    <link rel="stylesheet" href="/games/ice-drift/style.css" />
+  </head>
+  <body>
+    <canvas tabindex="0" data-stage aria-label="冰舟疾驰赛道"></canvas>
+    <header>
+      <a href="/" aria-label="返回大厅">‹ <span>大厅</span></a>
+      <div data-hearts hidden></div>
+      <button data-mute aria-label="声音"></button>
+      <button data-pause hidden aria-label="暂停">Ⅱ</button>
+    </header>
+    <section data-menu>
+      <div class="title">
+        <h1>ICE <em>DRIFT</em></h1>
+        <b>冰 舟 疾 驰</b>
+      </div>
+      <div class="controls">
+        <div class="picker">
+          <button data-prev aria-label="上一个角色">‹</button><strong data-name>Chiyo</strong
+          ><button data-next aria-label="下一个角色">›</button>
+        </div>
+        <div class="actions">
+          <button class="primary" data-start>开始滑行 <i>▶</i></button
+          ><button data-ranks aria-label="排行榜">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7M12 16v5m-5 0h10" />
+            </svg>
+          </button>
+        </div>
+        <p>按住左键拖动 · 触屏滑动 · A / D</p>
+      </div>
+    </section>
+    <section data-hud hidden>
+      <strong data-distance></strong><small data-best></small><b data-speed></b>
+      <p data-hint></p>
+      <div data-aim hidden aria-hidden="true"><span data-zone></span><span data-marker></span></div>
+    </section>
+    <dialog data-panel>
+      <h2 data-title></h2>
+      <p data-summary></p>
+      <p data-personal hidden></p>
+      <form data-form hidden>
+        <input
+          data-signature
+          required
+          placeholder="署名（2–32 个字符）"
+          aria-label="署名"
+          maxlength="128"
+        />
+        <button data-submit>提交成绩</button>
+      </form>
+      <p data-status role="status"></p>
+      <div data-board hidden>
+        <nav>
+          <button data-period="entries">本周</button><button data-period="monthly">本月</button
+          ><button data-period="versionBest">版本纪录</button>
+        </nav>
+        <ol data-list></ol>
+      </div>
+      <button class="primary" data-continue></button>
+      <button data-back>返回起点</button>
+    </dialog>
+    <script type="module" src="/games/ice-drift/src/main.ts"></script>
+  </body>
+</html>

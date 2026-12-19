@@ -72,3 +72,11 @@ The production build passed. The Worker handler and migration passed checks for 
 ## Elytra Zero board layout and resets
 
 The production build passed. The bundled Worker passed SQLite checks for deleting scores on game-version changes and at the Taipei weekly boundary, including protection against stale submissions. The local D1 emulator was blocked from listening in the sandbox. Production needs migration `0002_leaderboard_periods.sql` before deployment.
+
+## Ice Drift
+
+The new game lives under `games/ice-drift/`. Its Worker route shares the ranking schema with Elytra Zero and uses a separate game ID. Apply migration `0004_ice_speed.sql` to D1 before deploying the updated Worker. No remote changes were made. Scores and peak speed are client-reported.
+
+The sandbox denied local port binding and Chromium sockets. Approved loopback previews and headless Chromium checks succeeded. Checked desktop and mobile layouts, pointer and keyboard steering, pause, retry, character switching, offline fallback and local Wrangler D1 submission. The local smoke test also opened Elytra Zero from the hub. SQLite checks covered game isolation and idempotent submissions. Simulated twelve 12 km runs with lane-aware steering to check that generated obstacles could be cleared. Physical touch devices and production D1 were not tested.
+
+Ice Drift now uses four-block-wide launchers and 20 m cliff drops. Purple portals cycle through snow, lava, floating islands and glacier scenery. The results dialog fetches rankings before submission, keeps a separate device top ten, and reports the weekly position of the submitted signature if listed. Legacy devices seed local history from their single saved best. No further schema changes or leaderboard resets are needed. Verified local Wrangler and Vite-only behavior separately, plus simulated landing, missing and sustained high-speed course generation.

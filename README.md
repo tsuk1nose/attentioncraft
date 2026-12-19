@@ -5,6 +5,18 @@ A modular collection of Minecraft-style 3D voxel mini-games featuring AI compani
 ## Games
 
 - **Elytra Zero** (`/games/elytra-zero/`): Top-down 3D voxel Touhou-style danmaku shooter. Swap between 5 characters (`Chiyo`, `Nyaruko`, `Gemini`, `ChatGPT`, `DeepSeek`) via color-cycling Totems of Undying, cast unique Spell Cards, and battle across 4 looping dimensions (Overworld → Nether → Sky Islands → The End) against Ender Dreadnought and Claude.
+- **Ice Drift** (`/games/ice-drift/`) is an endless third-person ice race. Steer with left-button mouse drags, touch drags, A/D or arrow keys. Avoid amber gaps, aim for the four-block-wide green launchers and marked cliff landings, and collect red repair crosses. Space or Escape pauses a run.
+
+## Ice Drift records
+
+Personal bests are stored on the device. The weekly, monthly and version distance records use `/api/leaderboards/ice-drift` with an independent game ID and release version. Apply `0004_ice_speed.sql` before deploying this Worker. It stores peak speed in km/h. Use the local Wrangler steps below to test online scores. Vite alone serves only the game.
+
+## Adding a game
+
+1. Create `games/<slug>/index.html` with a module entry under the same directory. Vite discovers game pages automatically.
+2. Link to `/games/<slug>/` from the root `index.html`. Keep game-specific assets in `public/assets/games/<slug>/` and reference them via `/assets/games/<slug>/`.
+3. Use `@shared/` for common modules. Keep gameplay code inside its game and record local constraints in its own `AGENTS.md`.
+4. Run `npm run check:boundaries` and `npm run build`, then preview both the hub link and the direct game URL.
 
 ## Local Development
 
@@ -20,6 +32,7 @@ Opens on `http://localhost:4321`.
 ## Typecheck, Build & Preview
 
 ```sh
+npm run check:boundaries  # check literal TypeScript imports in games/ and shared/
 npm run typecheck   # tsc --noEmit
 npm run build       # tsc --noEmit && vite build
 npm run preview     # vite preview --port 4321

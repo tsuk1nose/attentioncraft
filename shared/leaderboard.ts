@@ -15,10 +15,13 @@ export interface PilotUsage {
 export interface LeaderboardEntry {
   signature: string;
   score: number;
+  peakKmh?: number;
   pilotUsage: PilotUsage[];
 }
 
-export interface ElytraLeaderboard {
+export type ElytraLeaderboard = Leaderboard;
+
+export interface Leaderboard {
   entries: LeaderboardEntry[];
   monthly: LeaderboardEntry[];
   versionBest: LeaderboardEntry | null;

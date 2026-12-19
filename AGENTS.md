@@ -2,6 +2,13 @@
 
 Constraints and non-obvious rules for AI agents working in this repository.
 
+## Project isolation
+
+- For a game task, start with its `games/<slug>/AGENTS.md` and README if present. Scope searches to that directory and the shared modules it uses. Expand when tracing a dependency or checking a cross-game change.
+- Games may import their own code and shared modules. Never import another game's internals. Keep `shared/` independent of `games/`.
+- Keep new gameplay logic local until a second game needs the same behavior. Read `shared/AGENTS.md` before changing common code.
+- Run `npm run check:boundaries` after changing imports. The production build checks types across all games and the Worker.
+
 ## Architecture & Dependencies
 
 - **Stack**: Vanilla multi-page HTML/CSS + TypeScript + Vite + Three.js. Do **not** introduce heavy UI frameworks (React, Vue, Next.js, Tailwind, etc.).
