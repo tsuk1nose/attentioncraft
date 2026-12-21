@@ -9,7 +9,7 @@ A modular collection of Minecraft-style 3D voxel mini-games featuring AI compani
 
 ## Ice Drift records
 
-Personal bests are stored on the device. The weekly, monthly and version distance records use `/api/leaderboards/ice-drift` with an independent game ID and release version. Apply `0004_ice_speed.sql` before deploying this Worker. It stores peak speed in km/h. Use the local Wrangler steps below to test online scores. Vite alone serves only the game.
+Ice Drift v2 awards one point per whole metre and ten per coin. Local bests and history are separate from v1 distance records. Weekly, monthly and version rankings each show the top ten distinct signatures by total points at `/api/leaderboards/ice-drift` with an independent game ID and release version. Apply `0004_ice_speed.sql`, `0005_ice_coins.sql` and `0006_ice_top_ten.sql` before deploying this Worker. They add peak speed, distance and coin counts, and preserve the top ten across period changes. The first v2 leaderboard request deletes older Ice Drift scores only. Use the local Wrangler steps below to test online scores. Vite alone serves only the game.
 
 ## Adding a game
 

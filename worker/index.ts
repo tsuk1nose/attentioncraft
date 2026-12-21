@@ -1,4 +1,4 @@
-import { ICE_PATH, ICE_VERSION } from '../games/ice-drift/src/records';
+import { ICE_PATH, ICE_VERSION, COIN_SPACING, totalScore, speedAt } from '../games/ice-drift/src/records';
 import { CHARACTER_IDS } from '../shared/characters/types';
 import { ELYTRA_GAME_VERSION } from '../games/elytra-zero/src/version';
 import {
@@ -6,6 +6,7 @@ import {
   normalizePilotUsage,
   normalizeSignature,
   type Leaderboard,
+  type IceLeaderboard,
   type LeaderboardEntry,
 } from '../shared/leaderboard';
 
@@ -28,6 +29,8 @@ interface StoredEntry {
   score: number;
   pilot_usage: string;
   peak_kmh: number | null;
+  distance_m: number | null;
+  coin_count: number | null;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -69,10 +72,10 @@ function advancePeriod(game: Game, db: LeaderboardDatabase, week: string, month:
 
 function selectRanked(game: Game, db: LeaderboardDatabase, period: string | number): LeaderboardStatement {
   const filter = typeof period === 'string' ? 'week_start = ?' : 'submitted_at >= ?';
-  const limit = typeof period === 'string' ? 10 : 3;
+  const limit = game === ice || typeof period === 'string' ? 10 : 3;
   return db.prepare(`
-    SELECT signature, score, pilot_usage, peak_kmh FROM (
-      SELECT id, signature, score, submitted_at, pilot_usage, peak_kmh,
+    SELECT signature, score, pilot_usage, peak_kmh, distance_m, coin_count FROM (
+      SELECT id, signature, score, submitted_at, pilot_usage, peak_kmh, distance_m, coin_count,
         ROW_NUMBER() OVER (PARTITION BY signature ORDER BY score DESC, submitted_at ASC, id ASC) AS rank
       FROM leaderboard_scores WHERE game_id = ? AND game_version = ? AND ${filter}
     )
@@ -86,6 +89,7 @@ function readEntry(row: StoredEntry): LeaderboardEntry {
   return {
     signature: row.signature,
     ...(row.peak_kmh == null ? {} : { peakKmh: row.peak_kmh }),
+    ...(row.distance_m == null ? {} : { distance: row.distance_m, coins: row.coin_count ?? 0 }),
     score: row.score,
     pilotUsage: normalizePilotUsage(JSON.parse(row.pilot_usage)) ?? [],
   };
@@ -108,23 +112,35 @@ async function submit(game: Game, request: Request, db: LeaderboardDatabase): Pr
   }
 
   const peak = game === ice && typeof peakKmh === 'number' ? peakKmh : null;
-  if (game === ice && (typeof peak !== 'number' || !Number.isInteger(peak) || peak < 43 || peak > 216 ||
-      pilots.length !== 1 || pilots[0].basisPoints !== 10000 ||
-      !CHARACTER_IDS.some(id => id === pilots[0].pilotId))) {
-    return json({ error: 'invalid_submission' }, 400);
+  let distance: number | null = null;
+  let coins: number | null = null;
+  if (game === ice) {
+    const input = payload as Record<string, unknown>;
+    if (typeof input.distance !== 'number' || !Number.isSafeInteger(input.distance) || input.distance < 0 ||
+        typeof input.coins !== 'number' || !Number.isSafeInteger(input.coins) || input.coins < 0 ||
+        input.coins > Math.floor(input.distance / COIN_SPACING) ||
+        score !== totalScore(input.distance, input.coins) ||
+        typeof peak !== 'number' || !Number.isSafeInteger(peak) ||
+        peak < Math.round(speedAt(input.distance) * 3.6) || peak > Math.round(speedAt(input.distance + 1) * 3.6) ||
+        pilots.length !== 1 || pilots[0].basisPoints !== 10000 ||
+        !CHARACTER_IDS.some(id => id === pilots[0].pilotId)) {
+      return json({ error: 'invalid_submission' }, 400);
+    }
+    distance = input.distance;
+    coins = input.coins;
   }
   const now = Date.now();
   const week = weekKey(now);
   const month = monthStart(now);
   const insert = db.prepare(`
     INSERT INTO leaderboard_scores (
-      game_id, game_version, week_start, signature, score, submitted_at, submission_id, pilot_usage, peak_kmh
+      game_id, game_version, week_start, signature, score, submitted_at, submission_id, pilot_usage, peak_kmh, distance_m, coin_count
     )
-    SELECT game_id, game_version, week_start, ?, ?, ?, ?, ?, ?
+    SELECT game_id, game_version, week_start, ?, ?, ?, ?, ?, ?, ?, ?
     FROM leaderboard_periods
     WHERE game_id = ? AND game_version = ? AND week_start = ? AND month_start = ?
     ON CONFLICT (game_id, submission_id) DO NOTHING
-  `).bind(name, score, now, submissionId.toLowerCase(), JSON.stringify(pilots), peak, game.id, game.version, week, month);
+  `).bind(name, score, now, submissionId.toLowerCase(), JSON.stringify(pilots), peak, distance, coins, game.id, game.version, week, month);
   const checkPeriod = db.prepare(`
     SELECT game_id FROM leaderboard_periods
     WHERE game_id = ? AND game_version = ? AND week_start = ? AND month_start = ?
@@ -149,8 +165,8 @@ export default {
         const now = Date.now();
         const week = weekKey(now);
         const month = monthStart(now);
-        const selectBest = db.prepare(`
-          SELECT signature, score, pilot_usage, peak_kmh FROM leaderboard_scores
+        const selectBest = game === ice ? selectRanked(game, db, 0) : db.prepare(`
+          SELECT signature, score, pilot_usage, peak_kmh, distance_m, coin_count FROM leaderboard_scores
           WHERE game_id = ? AND game_version = ?
           ORDER BY score DESC, submitted_at ASC, id ASC
           LIMIT 1
@@ -158,10 +174,12 @@ export default {
         const [, weekly, monthly, best] = await db.batch<StoredEntry>([
           advancePeriod(game, db, week, month), selectRanked(game, db, week), selectRanked(game, db, month), selectBest,
         ]);
-        const board: Leaderboard = {
+        const version = best.results.map(readEntry);
+        const board: Leaderboard | IceLeaderboard = {
           entries: weekly.results.map(readEntry),
           monthly: monthly.results.map(readEntry),
-          versionBest: best.results[0] ? readEntry(best.results[0]) : null,
+          versionBest: version[0] ?? null,
+          ...(game === ice ? { version } : {}),
         };
         return json(board);
       }

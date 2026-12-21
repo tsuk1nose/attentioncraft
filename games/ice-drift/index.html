@@ -31,17 +31,30 @@
             </svg>
           </button>
         </div>
-        <p>按住左键拖动 · 触屏滑动 · A / D</p>
+        <p>拖动或 A / D · 每枚金币 +10 分</p>
       </div>
     </section>
     <section data-hud hidden>
-      <strong data-distance></strong><small data-best></small><b data-speed></b>
+      <div class="telemetry">
+        <strong data-distance></strong>
+        <b data-speed></b>
+      </div>
+      <div class="points">
+        <span class="wallet" aria-label="金币"><i class="gold"></i><span data-coins>0</span></span>
+        <strong data-score></strong>
+      </div>
+      <small data-best></small>
       <p data-hint></p>
       <div data-aim hidden aria-hidden="true"><span data-zone></span><span data-marker></span></div>
     </section>
     <dialog data-panel>
       <h2 data-title></h2>
       <p data-summary></p>
+      <div data-breakdown hidden>
+        <div>滑行距离 <span data-metres></span></div>
+        <div>金币加分 <span data-bonus></span></div>
+        <div>总分 <strong data-total></strong></div>
+      </div>
       <p data-personal hidden></p>
       <form data-form hidden>
         <input
@@ -57,7 +70,7 @@
       <div data-board hidden>
         <nav>
           <button data-period="entries">本周</button><button data-period="monthly">本月</button
-          ><button data-period="versionBest">版本纪录</button>
+          ><button data-period="version">版本总榜</button>
         </nav>
         <ol data-list></ol>
       </div>

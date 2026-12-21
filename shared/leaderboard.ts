@@ -16,7 +16,13 @@ export interface LeaderboardEntry {
   signature: string;
   score: number;
   peakKmh?: number;
+  distance?: number;
+  coins?: number;
   pilotUsage: PilotUsage[];
+}
+
+export interface IceLeaderboard extends Leaderboard {
+  version: LeaderboardEntry[];
 }
 
 export type ElytraLeaderboard = Leaderboard;

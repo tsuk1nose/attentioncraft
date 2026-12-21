@@ -1,9 +1,11 @@
 import { playTone } from '@shared/audio/synth';
+import { COIN_SPACING, speedAt, totalScore } from './records';
 
 export const centre = (s: number) => 11 * Math.sin(s / 39) + 5 * Math.sin(s / 23);
 export const height = (s: number) => 4 * Math.sin(s / 44) - 2 * Math.sin(s / 26);
 export const clamp = (x: number, max: number) => Math.max(-max, Math.min(max, x));
-export const speedAt = (s: number) => 12 + 48 * (1 - Math.exp(-s / 1600));
+// Keep each encounter within the generated track window even on very long runs.
+const encounterSpeed = (s: number) => Math.min(speedAt(s), 96);
 export const realms = [
   { name: '极地雪原', biome: 'snow' },
   { name: '云杉森林', biome: 'forest' },
@@ -47,14 +49,30 @@ const bounce = { freq: 180, endFreq: 980, duration: 0.35 };
 const portalTone = { freq: 600, endFreq: 1300, duration: 0.2 };
 const land = { freq: 110, endFreq: 45, duration: 0.16 };
 
+const chime = { freq: 880, endFreq: 1568, duration: 0.12, volume: 0.045 };
+export const coinSlots = 16;
+
 export class Run {
+  coins = 0;
+  get score() {
+    return totalScore(this.s, this.coins);
+  }
+  // Fixed-size ring of pickups. Each slot is recycled once the boat passes it.
+  pickups = Array.from({ length: coinSlots }, () => ({ s: 0, x: 0, lift: 0, visible: false }));
+  private cursor = 0;
+  private trailStart = 0;
+  private trailEnd = 0;
+  private trailLength = 0;
+  private trailIndex = 0;
+  lastCoinAt = -Infinity;
+  lastCoinX = 0;
   gates: Gate[] = [];
   s = 0;
   x = 0;
   target = 0;
   vx = 0;
-  speed = 12;
-  peak = 12;
+  speed = speedAt(0);
+  peak = this.speed;
   private collided = false;
   jump = 0;
   lift = 0;
@@ -63,7 +81,7 @@ export class Run {
   get destination() {
     return (this.realm + 1) % realms.length;
   }
-  // The 350 m generation window contains at most one upcoming 500+ m boundary.
+  // The 499 m generation window contains at most one upcoming 500+ m boundary.
   biomeAt(s: number): Biome {
     for (let i = 0; i < this.gates.length; i++) {
       const g = this.gates[i];
@@ -99,22 +117,81 @@ export class Run {
   constructor(start = Math.floor(Math.random() * 4)) {
     this.realm = start;
     this.extend();
+    for (let i = 0; i < coinSlots; i++) this.placeCoin(i, (i + 1) * COIN_SPACING);
+  }
+
+  private placeCoin(index: number, s: number) {
+    const coin = this.pickups[index];
+    coin.s = s;
+    coin.lift = 0;
+    coin.visible = true;
+    if (this.trailIndex === this.trailLength) {
+      this.trailStart = this.trailEnd;
+      this.trailEnd = (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.35 ? 5 : 3.4);
+      this.trailLength = 4 + Math.floor(Math.random() * 4);
+      this.trailIndex = 0;
+    }
+    const t = smooth(this.trailIndex++ / (this.trailLength - 1));
+    coin.x = this.trailStart + (this.trailEnd - this.trailStart) * t;
+    if (s <= COIN_SPACING * 2) coin.x = 0;
+    for (let i = 0; i < this.gates.length; i++) {
+      const g = this.gates[i],
+        d = s - g.s;
+      if (d < -6 || d > g.length + 12) continue;
+      if (g.kind === 'cliff') {
+        if (d < 0) {
+          coin.visible = false;
+          return;
+        }
+        const p = Math.min(1, d / g.length);
+        coin.lift = cliffHeight * (1 - p * p);
+        coin.x = g.x * smooth(p * 1.5);
+      } else if (g.kind === 'jump') {
+        if (d < 0 || d > g.length + 5) {
+          coin.visible = false;
+          return;
+        }
+        const p = d / (g.length + 5);
+        coin.lift = 16 * p * (1 - p);
+        coin.x = g.x;
+      } else if (
+        (g.kind === 'rock' || g.kind === 'spire' || g.kind === 'hole') &&
+        d < g.length + 5 &&
+        Math.abs(coin.x - g.x) < 2.8
+      ) {
+        coin.visible = false;
+        return;
+      }
+    }
+  }
+
+  private collect() {
+    const coin = this.pickups[this.cursor];
+    if (this.s < coin.s) return;
+    if (coin.visible && Math.abs(this.x - coin.x) <= 1.22 && Math.abs(this.lift - coin.lift) < 1.5) {
+      this.coins++;
+      this.lastCoinAt = coin.s;
+      this.lastCoinX = coin.x;
+      playTone(chime);
+    }
+    this.placeCoin(this.cursor, coin.s + coinSlots * COIN_SPACING);
+    this.cursor = (this.cursor + 1) % coinSlots;
   }
 
   private extend() {
-    while (this.next < this.s + 350) {
+    while (this.next < this.s + 499) {
       const s = this.next;
       const n = this.count;
       if (s === this.nextBoundary) {
         const kind = needsPortal(this.realm) || needsPortal(this.destination) ? 'portal' : 'boundary';
         this.gates.push({ s, x: 0, length: 2, kind, done: false });
         this.nextBoundary += realmLength();
-        this.next += 2 + Math.ceil(Math.max(n % 9 === 6 ? climb + 15 : 30, speedAt(s) * 1.65));
+        this.next += 2 + Math.ceil(Math.max(n % 9 === 6 ? climb + 15 : 30, encounterSpeed(s) * 1.65));
         continue;
       }
       let x = (Math.floor(Math.random() * 3) - 1) * laneWidth;
       const roll = Math.random();
-      const speed = speedAt(s);
+      const speed = encounterSpeed(s);
       let kind: Kind = roll < 0.5 ? 'spire' : 'rock';
       if (n % 9 === 6) kind = 'cliff';
       else if (n === 3 || (n > 5 && roll < 0.17)) kind = 'jump';
@@ -152,12 +229,12 @@ export class Run {
     this.vx +=
       ((this.target - this.x) * (air ? 40 : 85) -
         this.vx * (air ? 9 : 13) -
-        (bend * this.speed ** 2) / 80) *
+        clamp((bend * this.speed ** 2) / 80, 24)) *
       dt;
     this.x += this.vx * dt;
+    this.s += this.speed * dt;
     this.speed = speedAt(this.s);
     this.peak = Math.max(this.speed, this.peak);
-    this.s += this.speed * dt;
     this.extend();
     if (this.span) {
       this.jump = Math.min(1, (this.s - this.takeoff) / this.span);
@@ -168,12 +245,13 @@ export class Run {
       }
     }
     this.overhead = 0;
+    const transition = Math.min(this.speed, 90);
     for (let i = 0; i < this.gates.length; i++) {
       const g = this.gates[i];
       if (g.kind !== 'cliff') continue;
       const d = this.s - g.s;
-      if (d < -this.speed * 1.2 || d > g.length + this.speed) continue;
-      this.overhead = smooth(1 + d / (this.speed * 1.2)) * smooth(1 - (d - g.length) / this.speed);
+      if (d < -transition * 1.2 || d > g.length + transition) continue;
+      this.overhead = smooth(1 + d / (transition * 1.2)) * smooth(1 - (d - g.length) / transition);
       if (d < 0 || g.done) continue;
       this.cliff = g;
       const p = Math.min(1, d / g.length);
@@ -220,5 +298,6 @@ export class Run {
         return;
       }
     }
+    if (!this.lost) this.collect();
   }
 }

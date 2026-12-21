@@ -14,6 +14,7 @@ import {
   type Biome,
 } from './run';
 
+import { createCoins } from './coins';
 import { createWake } from './wake';
 import { landscape, valley } from './landscape';
 
@@ -74,6 +75,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const material = new T.MeshLambertMaterial();
   const terrain = new T.InstancedMesh(cube, material, 9000);
   const wake = createWake(scene);
+  const drawCoins = createCoins(scene);
   const fx = new T.InstancedMesh(cube, material, 160);
   scene.add(terrain, fx);
   terrain.frustumCulled = fx.frustumCulled = false;
@@ -472,7 +474,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
       }
     flush();
     const narrow = Math.max(0, 1 - camera.aspect);
-    camera.fov = menu ? 48 + narrow * 25 : 61 + narrow * 37 + (reduced.matches ? 0 : v * 0.19);
+    camera.fov = menu
+      ? 48 + narrow * 25
+      : 61 + narrow * 37 + (reduced.matches ? 0 : Math.min(18, v * 0.19));
     camera.updateProjectionMatrix();
     if (menu) {
       camera.position.set(0, 2.45, 7.65 + narrow * 1.6);
@@ -494,6 +498,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
         -s - 10 + blend * 7,
       );
     }
+    drawCoins(r, t, menu, reduced.matches);
     wake.update(r, camera, !menu && !reduced.matches);
     renderer.render(scene, camera);
   }

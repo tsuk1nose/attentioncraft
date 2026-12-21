@@ -1,7 +1,7 @@
 import { isMuted, toggleMuted, unlockAudio, playTone } from '@shared/audio/synth';
 import { CHARACTER_IDS } from '@shared/characters/types';
-import { normalizeSignature, type Leaderboard } from '@shared/leaderboard';
-import { ICE_PATH, ICE_VERSION } from './records';
+import { normalizeSignature, type IceLeaderboard } from '@shared/leaderboard';
+import { COIN_VALUE, ICE_PATH, ICE_VERSION } from './records';
 import { Run, clamp, realms, laneWidth } from './run';
 import { createWorld } from './world';
 
@@ -16,6 +16,8 @@ const menu = get('menu'),
 const pause = get('pause'),
   distance = get('distance'),
   speed = get('speed'),
+  coins = get('coins'),
+  score = get('score'),
   hint = get('hint'),
   aim = get('aim'),
   zone = get('zone'),
@@ -27,6 +29,8 @@ const submit = get<HTMLButtonElement>('submit'),
   board = get('board'),
   list = get('list');
 const mute = get('mute');
+const bestKey = `ice.v${ICE_VERSION}.best`;
+const historyKey = `ice.v${ICE_VERSION}.history`;
 let run = new Run(0),
   pilot = 0,
   best = 0,
@@ -39,7 +43,7 @@ let left = false,
   origin = 0,
   offset = 0;
 try {
-  best = Number(localStorage.getItem('ice.best')) || 0;
+  best = Number(localStorage.getItem(bestKey)) || 0;
   nameInput.value = localStorage.getItem('ice.name') || '';
 } catch {
   /* Storage is optional. */
@@ -66,23 +70,22 @@ function select(delta: number) {
 get('prev').onclick = () => select(-1);
 get('next').onclick = () => select(1);
 
-let scores: Leaderboard | undefined;
+let scores: IceLeaderboard | undefined;
 let localScores: number[] = [];
 try {
-  const stored = JSON.parse(localStorage.getItem('ice.history') || '[]');
+  const stored = JSON.parse(localStorage.getItem(historyKey) || '[]');
   if (Array.isArray(stored)) localScores = stored.filter(Number.isSafeInteger).slice(0, 10);
 } catch {}
 if (!localScores.length && best) localScores.push(best);
 const personal = get('personal');
 function recordLocal() {
-  const metres = Math.floor(run.s);
-  localScores.push(metres);
+  localScores.push(run.score);
   localScores.sort((a, b) => b - a);
-  const rank = localScores.indexOf(metres) + 1;
+  const rank = localScores.indexOf(run.score) + 1;
   localScores.length = Math.min(localScores.length, 10);
   personal.textContent = rank <= 10 ? '本机第 ' + rank + ' 名' : '本机未进前十';
   try {
-    localStorage.setItem('ice.history', JSON.stringify(localScores));
+    localStorage.setItem(historyKey, JSON.stringify(localScores));
   } catch {}
 }
 function message(error: unknown) {
@@ -101,10 +104,11 @@ function issue(res: Response) {
     return '未连接排行榜接口，请使用 Worker 预览或正式站点';
   return '成绩未被接受，请检查署名后重试';
 }
-let period: keyof Leaderboard = 'entries';
+type Period = 'entries' | 'monthly' | 'version';
+let period: Period = 'entries';
 
 const tabs = document.querySelectorAll<HTMLButtonElement>('[data-period]');
-function showScores(key: keyof Leaderboard) {
+function showScores(key: Period) {
   period = key;
   tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.period === key)));
   list.replaceChildren();
@@ -112,7 +116,7 @@ function showScores(key: keyof Leaderboard) {
     list.textContent = '暂无在线排名';
     return;
   }
-  const rows = key === 'versionBest' ? (scores.versionBest ? [scores.versionBest] : []) : scores[key];
+  const rows = scores[key];
   if (!rows.length) list.textContent = '还没有纪录';
   rows.forEach((row, i) => {
     const li = document.createElement('li'),
@@ -121,11 +125,17 @@ function showScores(key: keyof Leaderboard) {
     label.textContent = row.signature;
     detail.textContent = row.pilotUsage[0]?.pilotId ?? '';
     if (row.peakKmh != null) detail.textContent += ' · ' + row.peakKmh + ' km/h';
-    li.append(String(i + 1), label, detail, row.score + ' m');
+    detail.textContent += ' · ' + row.distance + ' m · ' + row.coins + ' 金币';
+    const points = document.createElement('strong');
+    points.textContent = row.score + ' 分';
+    li.append(String(i + 1), label, points, detail);
     list.append(li);
   });
 }
-tabs.forEach((tab) => (tab.onclick = () => showScores(tab.dataset.period as keyof Leaderboard)));
+tabs.forEach((tab) => (tab.onclick = () => showScores(tab.dataset.period as Period)));
+function missingStats(row: IceLeaderboard['entries'][number]) {
+  return row.distance == null || row.coins == null;
+}
 async function load(submitted = '') {
   const id = ++requestId;
   scores = undefined;
@@ -135,8 +145,16 @@ async function load(submitted = '') {
     const res = await fetch(ICE_PATH, { signal: AbortSignal.timeout(6500) });
     if (!res.ok || !res.headers.get('content-type')?.includes('application/json'))
       throw new Error(issue(res));
-    const data: Leaderboard = await res.json();
+    const data: IceLeaderboard = await res.json();
     if (id !== requestId) return;
+    if (
+      data.entries.some(missingStats) ||
+      data.monthly.some(missingStats) ||
+      !Array.isArray(data.version) ||
+      data.version.some(missingStats)
+    ) {
+      throw new Error('排行榜版本不匹配，请更新游戏或服务端');
+    }
     scores = data;
     showScores(period);
     status.textContent = '';
@@ -170,7 +188,9 @@ form.onsubmit = async (e) => {
         gameVersion: ICE_VERSION,
         signature,
         submissionId: submission,
-        score: Math.floor(run.s),
+        score: run.score,
+        distance: Math.floor(run.s),
+        coins: run.coins,
         peakKmh: Math.round(run.peak * 3.6),
         pilotUsage: [{ pilotId: CHARACTER_IDS[pilot], basisPoints: 10000 }],
       }),
@@ -201,6 +221,12 @@ function openPanel(title: string, summary: string, action: string) {
   get('back').hidden = mode === 'menu';
   board.hidden = mode === 'paused';
   personal.hidden = mode !== 'over';
+  get('breakdown').hidden = mode !== 'over';
+  if (mode === 'over') {
+    get('metres').textContent = Math.floor(run.s) + ' m';
+    get('bonus').textContent = run.coins + ' × ' + COIN_VALUE + ' = ' + run.coins * COIN_VALUE;
+    get('total').textContent = run.score + ' 分';
+  }
   form.hidden = mode !== 'over';
   submit.disabled = false;
   status.textContent = '';
@@ -208,7 +234,7 @@ function openPanel(title: string, summary: string, action: string) {
   if (!board.hidden) void load();
 }
 get('ranks').onclick = () => {
-  openPanel('排行榜', '个人最佳 · ' + best + ' m', '关闭');
+  openPanel('总分榜 · v' + ICE_VERSION, '个人最佳 · ' + best + ' 分', '关闭');
 };
 function reset() {
   ++requestId;
@@ -223,7 +249,7 @@ function start() {
   reset();
   tick = 0;
   canvas.focus();
-  get('best').textContent = '个人最佳 ' + best + ' m';
+  get('best').textContent = '最佳 ' + best + ' 分';
   playTone({ freq: 330, endFreq: 660, duration: 0.24 });
 }
 get('start').onclick = start;
@@ -291,10 +317,13 @@ function frame(now: number) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   if (mode === 'running') {
-    const steps = Math.ceil(dt * 100);
+    // Keep each step shorter than the one-metre launch pad.
+    const steps = Math.ceil(dt * Math.max(100, run.speed / 0.6));
     for (let i = 0; i < steps; i++) run.step(dt / steps, Number(right) - Number(left));
     if (now > tick || run.lost) {
       tick = now + 75;
+      score.textContent = run.score + ' 分';
+      coins.textContent = String(run.coins);
       distance.textContent = Math.floor(run.s) + ' m';
       speed.textContent = Math.round(run.speed * 3.6) + ' km/h';
       if (showRouteHints) updateRouteHints();
@@ -302,9 +331,9 @@ function frame(now: number) {
     if (run.lost) {
       mode = 'over';
       recordLocal();
-      best = Math.max(best, Math.floor(run.s));
+      best = Math.max(best, run.score);
       try {
-        localStorage.setItem('ice.best', String(best));
+        localStorage.setItem(bestKey, String(best));
       } catch {}
       submission =
         crypto.randomUUID?.() ??
@@ -317,7 +346,7 @@ function frame(now: number) {
       playTone({ freq: 330, endFreq: 50, duration: 0.55 });
       openPanel(
         run.lost,
-        Math.floor(run.s) + ' m · 峰值 ' + Math.round(run.peak * 3.6) + ' km/h · 最佳 ' + best + ' m',
+        '峰值 ' + Math.round(run.peak * 3.6) + ' km/h · 最佳 ' + best + ' 分',
         '再来一局',
       );
     }
