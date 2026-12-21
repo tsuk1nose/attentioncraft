@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { createCharacterRig } from '@shared/characters/rig';
-import type { CharacterId } from '@shared/characters/types';
+import { CHARACTER_IDS } from '@shared/characters/types';
 import {
   centre,
   height,
@@ -23,7 +23,7 @@ const rand = (n: number) => Math.abs(Math.sin(n * 471.78) * 3543) % 1;
 const frosts = [0x5bb9ed, 0x72cdf9, 0x60bff6, 0x76d6fc, 0x56b4ef];
 const sides = [-1, 1];
 
-export function createWorld(canvas: HTMLCanvasElement) {
+export function createWorld(canvas: HTMLCanvasElement, pilot: number) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const camera = new T.PerspectiveCamera(52, 1, 0.1, 350);
   const scene = new T.Scene();
@@ -328,6 +328,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   }
   plank(boat, 0, 0.2, 0, 1.56, 0.26, 2.54, 0x753c24);
   const oars: T.Group[] = [];
+  const palette = [0xff538d, 0xf0faff, 0x9877ff, 0x21eead, 0x248bff];
   const trims: T.Mesh<T.BoxGeometry, T.MeshLambertMaterial>[] = [];
   for (const side of sides) {
     for (let j = 0; j < 3; j++) {
@@ -335,7 +336,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       plank(boat, side * 0.8, 0.24 + j * 0.17, 0, 0.16, 0.17, 2.63, c);
       plank(boat, 0, 0.24 + j * 0.17, side * 1.26, 1.58, 0.17, 0.18, c);
     }
-    trims.push(plank(boat, 0, 0.41, side * 1.36, 1.6, 0.14, 0.03, 0xff598d));
+    trims.push(plank(boat, 0, 0.41, side * 1.36, 1.6, 0.14, 0.03, palette[pilot]));
     const oar = new T.Group();
     oar.position.set(side * 0.6, 0.88, 0.1);
     boat.add(oar);
@@ -343,9 +344,8 @@ export function createWorld(canvas: HTMLCanvasElement) {
     plank(oar, side * 1.47, 0, 0, 0.64, 0.14, 0.36, 0xe59037);
     oars.push(oar);
   }
-  const palette = [0xff538d, 0xf0faff, 0x9877ff, 0x21eead, 0x248bff];
-  let rig = createCharacterRig('Chiyo'),
-    accent = palette[0];
+  let rig = createCharacterRig(CHARACTER_IDS[pilot]),
+    accent = palette[pilot];
   function seat() {
     rig.root.scale.setScalar(0.071);
     rig.root.position.set(0, -0.36, -0.22);
@@ -354,10 +354,10 @@ export function createWorld(canvas: HTMLCanvasElement) {
   }
   seat();
   wake.tint(accent);
-  function select(id: CharacterId, index: number) {
+  function select(index: number) {
     boat.remove(rig.root);
     rig.dispose();
-    rig = createCharacterRig(id);
+    rig = createCharacterRig(CHARACTER_IDS[index]);
     accent = palette[index];
     wake.tint(accent);
     for (const trim of trims) trim.material.color.setHex(accent);

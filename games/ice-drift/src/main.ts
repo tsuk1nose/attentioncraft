@@ -8,8 +8,10 @@ import { createWorld } from './world';
 function get<T extends HTMLElement = HTMLElement>(key: string) {
   return document.querySelector<T>(`[data-${key}]`)!;
 }
+let pilot = Math.floor(Math.random() * CHARACTER_IDS.length);
+get('name').textContent = CHARACTER_IDS[pilot];
 const canvas = get<HTMLCanvasElement>('stage'),
-  world = createWorld(canvas);
+  world = createWorld(canvas, pilot);
 const menu = get('menu'),
   hud = get('hud'),
   panel = get<HTMLDialogElement>('panel');
@@ -32,7 +34,6 @@ const mute = get('mute');
 const bestKey = `ice.v${ICE_VERSION}.best`;
 const historyKey = `ice.v${ICE_VERSION}.history`;
 let run = new Run(0),
-  pilot = 0,
   best = 0,
   submission = '',
   requestId = 0;
@@ -65,7 +66,7 @@ mute.onclick = () => {
 function select(delta: number) {
   pilot = (pilot + delta + CHARACTER_IDS.length) % CHARACTER_IDS.length;
   get('name').textContent = CHARACTER_IDS[pilot];
-  world.select(CHARACTER_IDS[pilot], pilot);
+  world.select(pilot);
 }
 get('prev').onclick = () => select(-1);
 get('next').onclick = () => select(1);
